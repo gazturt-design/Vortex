@@ -1,12 +1,12 @@
 const Cookie = {
   set(name, value, days = 365) {
     const maxAge = days * 86400;
-    document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax`;
+    document.cookie =
+      `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax`;
   },
   get(name) {
     const key = encodeURIComponent(name) + "=";
-    const parts = document.cookie.split(";");
-    for (const part of parts) {
+    for (const part of document.cookie.split(";")) {
       const p = part.trim();
       if (p.startsWith(key)) return decodeURIComponent(p.slice(key.length));
     }
@@ -16,7 +16,7 @@ const Cookie = {
     document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0; SameSite=Lax`;
   },
   consent() {
-    return this.get("vx_consent");
+    return this.get("vx_consent") || localStorage.getItem("vx_consent");
   },
   accept() {
     this.set("vx_consent", "1", 365);
@@ -40,7 +40,11 @@ const Cookie = {
     } catch {}
     const c = this.get("vx_" + key);
     if (c == null) return fallback;
-    try { return JSON.parse(c); } catch { return c; }
-  }
+    try {
+      return JSON.parse(c);
+    } catch {
+      return c;
+    }
+  },
 };
 window.Cookie = Cookie;
