@@ -23,7 +23,13 @@ function cardFor(item) {
     card.appendChild(el("div", "ph", item.title));
   }
   card.appendChild(el("div", "card-label", item.title));
-  card.addEventListener("click", () => openItem(item));
+  card.addEventListener("click", () => {
+    card.classList.add("press");
+    setTimeout(() => {
+      card.classList.remove("press");
+      openItem(item);
+    }, 160);
+  });
   card.addEventListener("keydown", (e) => {
     if (e.key === "Enter") openItem(item);
   });
@@ -32,9 +38,27 @@ function cardFor(item) {
 
 function mangaCard(m) {
   const card = el("div", "card");
-  card.appendChild(el("div", "ph", `📖<br>${m.title}`));
+  if (m.poster) {
+    const img = el("img");
+    img.alt = m.title;
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.src = m.poster;
+    img.onerror = function () {
+      this.replaceWith(el("div", "ph", m.title));
+    };
+    card.appendChild(img);
+  } else {
+    card.appendChild(el("div", "ph", m.title));
+  }
   card.appendChild(el("div", "card-label", m.title));
-  card.addEventListener("click", () => MangaReader.open(m.slug, m.title, 1));
+  card.addEventListener("click", () => {
+    card.classList.add("press");
+    setTimeout(() => {
+      card.classList.remove("press");
+      MangaReader.open(m.slug, m.title, 1);
+    }, 160);
+  });
   return card;
 }
 
@@ -50,56 +74,111 @@ function openItem(item) {
     MangaReader.open(item.slug, item.title, 1);
     return;
   }
+  if (item.type === "tv" || item.type === "anime") {
+    openSeriesDetail(item);
+    return;
+  }
   Player.open({
     id: item.id,
     title: item.title,
-    type: item.type === "anime" ? "anime" : item.type,
+    type: "movie",
     season: 1,
     episode: 1,
-    anilist: item.anilist,
   });
 }
 
-function setHero(item) {
-  if (!item) return;
-  const bg = document.getElementById("heroBg");
-  const title = document.getElementById("heroTitle");
-  const meta = document.getElementById("heroMeta");
-  const desc = document.getElementById("heroDesc");
+let _detailItem = null;
+let _detailSeason = 1;
+
+function openSeriesDetail(item) {
+  _detailItem = item;
+  const overlay = document.getElementById("detailOverlay");
+  const hero = document.getElementById("detailHero");
+  const poster = document.getElementById("detailPoster");
+  const title = document.getElementById("detailTitle");
+  const meta = document.getElementById("detailMeta");
+  const desc = document.getElementById("detailDesc");
+  if (!overlay) return;
+
   title.textContent = item.title;
-  meta.innerHTML = `<span>${item.year || ""}</span><span>${(item.genres || []).slice(0, 3).join(" · ")}</span>`;
-  desc.textContent = item.overview || "Une sélection Vortex pour une expérience cinéma fluide.";
+  const { seasons, episodes } = seriesMeta(item);
+  meta.textContent = `${item.year || ""} · ${seasons} saison${seasons > 1 ? "s" : ""} · ${(item.genres || []).slice(0, 3).join(" · ")}`;
+  desc.textContent = item.overview || "Choisis une saison et un épisode pour lancer la lecture.";
   if (item.poster) {
-    bg.style.backgroundImage = `url(${item.poster.replace("/w500/", "/original/")})`;
+    poster.src = item.poster;
+    poster.style.display = "";
+    hero.style.backgroundImage = `url(${item.poster.replace("/w500/", "/original/")})`;
+  } else {
+    poster.style.display = "none";
+    hero.style.backgroundImage = "";
   }
-  requestAnimationFrame(() => bg.classList.add("on"));
-  document.getElementById("heroPlay").onclick = () => openItem(item);
-  document.getElementById("heroInfo").onclick = () => openItem(item);
+
+  const bar = document.getElementById("seasonBar");
+  bar.innerHTML = "";
+  for (let s = 1; s <= seasons; s++) {
+    const chip = el("button", "season-chip" + (s === 1 ? " on" : ""));
+    chip.type = "button";
+    chip.textContent = `Saison ${s}`;
+    chip.dataset.season = String(s);
+    chip.onclick = () => {
+      bar.querySelectorAll(".season-chip").forEach((c) => c.classList.remove("on"));
+      chip.classList.add("on");
+      _detailSeason = s;
+      renderEpisodes(item, s, episodes);
+    };
+    bar.appendChild(chip);
+  }
+  _detailSeason = 1;
+  renderEpisodes(item, 1, episodes);
+
+  overlay.classList.add("open");
+  document.body.style.overflow = "hidden";
 }
 
-function renderHome(filter = "Tous") {
-  const list = byFilter(filter);
-  fillTrack("trackSeries", list.filter((c) => c.type === "tv").slice(0, 40));
-  fillTrack("trackFilms", list.filter((c) => c.type === "movie").slice(0, 80));
-  fillTrack(
-    "trackAnime",
-    list.filter((c) => c.type === "anime" || (c.genres || []).includes("Anime")).slice(0, 40)
-  );
-  fillTrack("trackAction", list.filter((c) => (c.genres || []).includes("Action")).slice(0, 40));
-  const mangaTrack = document.getElementById("trackManga");
-  if (mangaTrack) {
-    mangaTrack.innerHTML = "";
-    MANGA.forEach((m) => mangaTrack.appendChild(mangaCard(m)));
+function renderEpisodes(item, season, count) {
+  const grid = document.getElementById("epGrid");
+  grid.innerHTML = "";
+  for (let e = 1; e <= count; e++) {
+    const btn = el("button", "ep-btn");
+    btn.type = "button";
+    btn.innerHTML = `${e}<span class="ep-label">Ép. ${e}</span>`;
+    btn.style.animation = `posterIn .35s cubic-bezier(.16,1,.3,1) ${Math.min(e * 0.02, 0.35)}s both`;
+    btn.onclick = () => {
+      btn.style.transform = "scale(.92)";
+      setTimeout(() => {
+        document.getElementById("detailOverlay").classList.remove("open");
+        const label = `${item.title} · S${season}E${e}`;
+        Player.open({
+          id: item.id,
+          title: label,
+          type: item.type === "anime" ? "anime" : "tv",
+          season,
+          episode: e,
+          anilist: item.anilist,
+        });
+      }, 150);
+    };
+    grid.appendChild(btn);
   }
+}
+
+function closeDetail() {
+  document.getElementById("detailOverlay")?.classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+function fillTrack(id, items) {
+  const track = document.getElementById(id);
+  if (!track) return;
+  track.innerHTML = "";
+  items.forEach((it) => track.appendChild(cardFor(it)));
 }
 
 async function wireAuth() {
   const authScreen = document.getElementById("authScreen");
   const app = document.getElementById("app");
-
   await Auth.init();
   const user = Auth.session();
-
   if (!Auth.configured()) {
     authScreen.classList.remove("hidden");
     app.classList.add("hidden");
@@ -118,7 +197,6 @@ async function wireAuth() {
     document.getElementById("profileEmail").textContent = user.email;
     bootApp();
   }
-
   document.getElementById("showRegister").onclick = () => {
     document.getElementById("loginForm").classList.add("hidden");
     document.getElementById("registerForm").classList.remove("hidden");
@@ -208,6 +286,10 @@ function bootApp() {
     document.getElementById("navbar").classList.toggle("scrolled", scrollY > 40);
   });
 
+  document.getElementById("detailClose")?.addEventListener("click", closeDetail);
+  document.getElementById("detailOverlay")?.addEventListener("click", (e) => {
+    if (e.target.id === "detailOverlay") closeDetail();
+  });
   document.getElementById("playerClose").onclick = () => Player.close();
   document.getElementById("playerNext").onclick = () => Player.next();
   document.getElementById("playerReload").onclick = () => Player.reload();
@@ -222,10 +304,44 @@ function bootApp() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      closeDetail();
       Player.close();
       MangaReader.close();
     }
   });
+}
+
+function setHero(item) {
+  if (!item) return;
+  const bg = document.getElementById("heroBg");
+  const title = document.getElementById("heroTitle");
+  const meta = document.getElementById("heroMeta");
+  const desc = document.getElementById("heroDesc");
+  title.textContent = item.title;
+  meta.innerHTML = `<span>${item.year || ""}</span><span>${(item.genres || []).slice(0, 3).join(" · ")}</span>`;
+  desc.textContent = item.overview || "Une sélection Vortex pour une expérience cinéma fluide.";
+  if (item.poster) {
+    bg.style.backgroundImage = `url(${item.poster.replace("/w500/", "/original/")})`;
+  }
+  requestAnimationFrame(() => bg.classList.add("on"));
+  document.getElementById("heroPlay").onclick = () => openItem(item);
+  document.getElementById("heroInfo").onclick = () => openItem(item);
+}
+
+function renderHome(filter = "Tous") {
+  const list = byFilter(filter);
+  fillTrack("trackSeries", list.filter((c) => c.type === "tv").slice(0, 40));
+  fillTrack("trackFilms", list.filter((c) => c.type === "movie").slice(0, 80));
+  fillTrack(
+    "trackAnime",
+    list.filter((c) => c.type === "anime" || (c.genres || []).includes("Anime")).slice(0, 40)
+  );
+  fillTrack("trackAction", list.filter((c) => (c.genres || []).includes("Action")).slice(0, 40));
+  const mangaTrack = document.getElementById("trackManga");
+  if (mangaTrack) {
+    mangaTrack.innerHTML = "";
+    MANGA.forEach((m) => mangaTrack.appendChild(mangaCard(m)));
+  }
 }
 
 function cookieBanner() {
