@@ -46,6 +46,7 @@ function mangaCard(m) {
     img.src = m.poster;
     img.onerror = function () {
       this.replaceWith(el("div", "ph", m.title));
+      m._needPoster = true;
     };
     card.appendChild(img);
   } else {
@@ -167,13 +168,6 @@ function closeDetail() {
   document.body.style.overflow = "";
 }
 
-function fillTrack(id, items) {
-  const track = document.getElementById(id);
-  if (!track) return;
-  track.innerHTML = "";
-  items.forEach((it) => track.appendChild(cardFor(it)));
-}
-
 async function wireAuth() {
   const authScreen = document.getElementById("authScreen");
   const app = document.getElementById("app");
@@ -247,6 +241,12 @@ async function wireAuth() {
 }
 
 function bootApp() {
+  setTimeout(() => {
+    try {
+      MangaPosters.hydrate();
+    } catch {}
+  }, 800);
+
   const hero =
     CATALOG.find((c) => c.title === "The Boys") ||
     CATALOG.find((c) => c.type === "tv") ||
