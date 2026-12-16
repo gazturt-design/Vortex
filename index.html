@@ -48,11 +48,27 @@
         <li><a href="#anime">Anime</a></li>
         <li><a href="#manga">Mangas</a></li>
       </ul>
+      <div class="nav-search">
+        <input id="searchInput" type="search" placeholder="Titres, genres…" autocomplete="off" />
+      </div>
       <div class="nav-actions">
         <button class="avatar" id="avatarBtn" type="button">V</button>
       </div>
       <div id="profileMenu" class="menu glass hidden">
         <p id="profileEmail">Session</p>
+        <div class="menu-section">Profils</div>
+        <div id="profilesBox"></div>
+        <button type="button" id="addProfileBtn" class="menu-link">+ Profil</button>
+        <div class="menu-section">Préférences</div>
+        <label class="menu-check"><input type="checkbox" id="prefAutoplay" /> Autoplay</label>
+        <label class="menu-check"><input type="checkbox" id="prefSkipIntro" /> Skip intro</label>
+        <label class="menu-check">Scans
+          <select id="prefMangaMode">
+            <option value="scroll">Scroll vertical</option>
+            <option value="page">Page par page</option>
+            <option value="double">Double page</option>
+          </select>
+        </label>
         <button type="button" id="logoutBtn" class="danger">Se déconnecter</button>
       </div>
     </nav>
@@ -68,6 +84,7 @@
         <div class="hero-actions">
           <button class="btn btn-primary" id="heroPlay" type="button">Lecture</button>
           <button class="btn btn-ghost" id="heroInfo" type="button">Plus d'infos</button>
+          <button class="btn btn-ghost" id="heroList" type="button">+ Liste</button>
         </div>
       </div>
     </header>
@@ -87,6 +104,14 @@
       <section class="row" id="continueRow" style="display:none">
         <div class="row-head"><h2>Reprendre</h2></div>
         <div class="track" id="trackContinue"></div>
+      </section>
+      <section class="row" id="myListRow" style="display:none">
+        <div class="row-head"><h2>Ma liste</h2></div>
+        <div class="track" id="trackMyList"></div>
+      </section>
+      <section class="row" id="top10Row">
+        <div class="row-head"><h2>Top 10 aujourd'hui</h2><div class="row-nav"><button type="button" data-scroll="trackTop10:-1">‹</button><button type="button" data-scroll="trackTop10:1">›</button></div></div>
+        <div class="track top-track" id="trackTop10"></div>
       </section>
       <section class="row" id="series">
         <div class="row-head"><h2>Séries</h2><div class="row-nav"><button type="button" data-scroll="trackSeries:-1">‹</button><button type="button" data-scroll="trackSeries:1">›</button></div></div>
@@ -116,8 +141,16 @@
     </footer>
   </div>
 
+  <div id="searchPanel" class="search-panel hidden">
+    <div class="search-head">
+      <h2>Recherche</h2>
+      <button type="button" id="searchClose" class="close">✕</button>
+    </div>
+    <div class="search-grid" id="searchGrid"></div>
+  </div>
+
   <div id="cookieBar" class="cookie-bar glass hidden">
-    <p>Cookies pour préférences et reprise de lecture. La session compte est gérée par le backend.</p>
+    <p>Cookies pour préférences. La session compte est gérée par le backend.</p>
     <div class="actions">
       <button type="button" class="reject" id="cookieReject">Refuser</button>
       <button type="button" class="accept" id="cookieAccept">Accepter</button>
@@ -137,7 +170,10 @@
         </div>
       </div>
       <div class="modal-top" style="border:0;padding-bottom:0">
-        <h3 style="font-size:.9rem;color:#8e8e93">Épisodes</h3>
+        <div style="display:flex;gap:8px;align-items:center">
+          <h3 style="font-size:.9rem;color:#8e8e93">Épisodes</h3>
+          <button type="button" id="detailListBtn" class="season-chip">+ Ma liste</button>
+        </div>
         <button class="close" id="detailClose" type="button">✕</button>
       </div>
       <div class="detail-body">
@@ -157,6 +193,8 @@
       <div class="player-tools">
         <button type="button" id="playerReload">Recharger</button>
         <button type="button" id="playerNext">Source suivante</button>
+        <button type="button" id="playerNextEp">Épisode suivant</button>
+        <button type="button" id="playerPip">PiP</button>
         <span id="sourceLabel" style="color:#8e8e93;font-size:.8rem;align-self:center"></span>
       </div>
     </div>
@@ -169,6 +207,7 @@
       <div class="manga-pages" id="mangaPages"></div>
       <div class="player-tools">
         <button type="button" id="mangaPrev">‹ Chapitre précédent</button>
+        <select id="mangaChapterSelect" class="chapter-select"></select>
         <button type="button" id="mangaNext">Chapitre suivant ›</button>
       </div>
     </div>
@@ -178,6 +217,7 @@
   <script src="js/config.js"></script>
   <script src="js/cookies.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/store.js"></script>
   <script src="js/catalog.js"></script>
   <script src="js/player.js"></script>
   <script src="js/manga.js"></script>
