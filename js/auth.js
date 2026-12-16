@@ -15,10 +15,10 @@ const Auth = {
     } catch { return null; }
   },
   setSession(user) {
-    const data = { email: user.email, name: user.name, avatar: user.name.charAt(0).toUpperCase() };
-    localStorage.setItem(this.SESSION_KEY, JSON.stringify(data));
-    if (Cookie.consent() !== "0") Cookie.set("vx_session", JSON.stringify(data), 30);
-    return data;
+    const payload = JSON.stringify(user);
+    localStorage.setItem(this.SESSION_KEY, payload);
+    Cookie.set("vx_session", payload, 30);
+    return user;
   },
   clearSession() {
     localStorage.removeItem(this.SESSION_KEY);
