@@ -1,196 +1,224 @@
-function $(sel, root = document) { return root.querySelector(sel); }
-function $all(sel, root = document) { return [...root.querySelectorAll(sel)]; }
-
-function placeholder(title) {
-  const t = encodeURIComponent((title || "?").slice(0, 28));
-  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='450'%3E%3Crect width='300' height='450' fill='%23121218'/%3E%3Ctext x='150' y='225' fill='%23666' font-family='sans-serif' font-size='18' text-anchor='middle'%3E${t}%3C/text%3E%3C/svg%3E`;
+function el(tag, cls, html) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html != null) n.innerHTML = html;
+  return n;
 }
 
-function cardEl(item) {
-  const el = document.createElement("button");
-  el.type = "button";
-  el.className = "card";
-  el.innerHTML = `<img alt="${item.title}" loading="lazy" src="${item.poster || placeholder(item.title)}"><span class="card-label">${item.title}</span>`;
-  const img = el.querySelector("img");
-  img.onerror = () => { img.onerror = null; img.src = placeholder(item.title); };
-  el.addEventListener("click", () => openItem(item));
-  return el;
+function cardFor(item) {
+  const card = el("div", "card");
+  card.dataset.id = item.id;
+  card.tabIndex = 0;
+  if (item.poster) {
+    const img = el("img");
+    img.alt = item.title;
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.src = item.poster;
+    img.onerror = function () {
+      this.replaceWith(el("div", "ph", item.title));
+    };
+    card.appendChild(img);
+  } else {
+    card.appendChild(el("div", "ph", item.title));
+  }
+  card.appendChild(el("div", "card-label", item.title));
+  card.addEventListener("click", () => openItem(item));
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") openItem(item);
+  });
+  return card;
 }
 
 function mangaCard(m) {
-  const el = document.createElement("button");
-  el.type = "button";
-  el.className = "card";
-  el.innerHTML = `<img alt="${m.title}" src="${placeholder(m.title)}"><span class="card-label">${m.title}</span>`;
-  el.addEventListener("click", () => MangaReader.open(m.slug, m.title, 1));
-  return el;
+  const card = el("div", "card");
+  card.appendChild(el("div", "ph", `📖<br>${m.title}`));
+  card.appendChild(el("div", "card-label", m.title));
+  card.addEventListener("click", () => MangaReader.open(m.slug, m.title, 1));
+  return card;
 }
 
-function fillTrack(id, items, mapper = cardEl) {
+function fillTrack(id, items) {
   const track = document.getElementById(id);
   if (!track) return;
   track.innerHTML = "";
-  items.forEach((item) => track.appendChild(mapper(item)));
+  items.forEach((it) => track.appendChild(cardFor(it)));
 }
 
 function openItem(item) {
-  if (item.type === "anime") {
-    Player.open({ id: item.id, title: item.title, type: "anime", episode: 1, anilist: item.anilist });
-  } else if (item.type === "tv") {
-    Player.open({ id: item.id, title: item.title, type: "tv", season: 1, episode: 1 });
-  } else {
-    Player.open({ id: item.id, title: item.title, type: "movie" });
+  if (item.type === "manga" || item.type === "manhwa") {
+    MangaReader.open(item.slug, item.title, 1);
+    return;
   }
-}
-
-function scrollTrack(id, dir) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+  Player.open({
+    id: item.id,
+    title: item.title,
+    type: item.type === "anime" ? "anime" : item.type,
+    season: 1,
+    episode: 1,
+    anilist: item.anilist,
+  });
 }
 
 function setHero(item) {
-  const bg = $("#heroBg");
-  const title = $("#heroTitle");
-  const desc = $("#heroDesc");
-  const meta = $("#heroMeta");
   if (!item) return;
-  const url = item.backdrop || item.poster;
-  bg.style.backgroundImage = `url(${url})`;
-  requestAnimationFrame(() => bg.classList.add("ready"));
+  const bg = document.getElementById("heroBg");
+  const title = document.getElementById("heroTitle");
+  const meta = document.getElementById("heroMeta");
+  const desc = document.getElementById("heroDesc");
   title.textContent = item.title;
-  desc.textContent = item.overview || "";
-  meta.innerHTML = `<span class="match">97% match</span><span>${item.year || ""}</span><span>${item.type === "movie" ? "Film" : item.type === "anime" ? "Anime" : "Série"}</span>`;
-  $("#heroPlay").onclick = () => openItem(item);
-  $("#heroInfo").onclick = () => openItem(item);
+  meta.innerHTML = `<span>${item.year || ""}</span><span>${(item.genres || []).slice(0, 3).join(" · ")}</span>`;
+  desc.textContent = item.overview || "Une sélection Vortex pour une expérience cinéma fluide.";
+  if (item.poster) {
+    bg.style.backgroundImage = `url(${item.poster.replace("/w500/", "/original/")})`;
+  }
+  requestAnimationFrame(() => bg.classList.add("on"));
+  document.getElementById("heroPlay").onclick = () => openItem(item);
+  document.getElementById("heroInfo").onclick = () => openItem(item);
 }
 
 function renderHome(filter = "Tous") {
-  const list = byType(filter);
-  const hero = list[0] || CATALOG[0];
-  setHero(hero);
-  fillTrack("trackContinue", list.slice(0, 8));
-  fillTrack("trackSeries", list.filter((x) => x.type === "tv" || filter === "Séries"));
-  fillTrack("trackFilms", list.filter((x) => x.type === "movie" || filter === "Films"));
-  fillTrack("trackAnime", list.filter((x) => x.type === "anime" || filter === "Anime"));
-  fillTrack("trackAction", byGenre("Action").length ? byGenre("Action") : list.slice(0, 10));
-  fillTrack("trackManga", MANGA, mangaCard);
+  const list = byFilter(filter);
+  fillTrack("trackSeries", list.filter((c) => c.type === "tv").slice(0, 40));
+  fillTrack("trackFilms", list.filter((c) => c.type === "movie").slice(0, 80));
+  fillTrack(
+    "trackAnime",
+    list.filter((c) => c.type === "anime" || (c.genres || []).includes("Anime")).slice(0, 40)
+  );
+  fillTrack("trackAction", list.filter((c) => (c.genres || []).includes("Action")).slice(0, 40));
+  const mangaTrack = document.getElementById("trackManga");
+  if (mangaTrack) {
+    mangaTrack.innerHTML = "";
+    MANGA.forEach((m) => mangaTrack.appendChild(mangaCard(m)));
+  }
 }
 
-function bindNav() {
-  window.addEventListener("scroll", () => {
-    $("#navbar")?.classList.toggle("scrolled", window.scrollY > 40);
-  });
-  $all(".chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      $all(".chip").forEach((c) => c.classList.remove("on"));
-      chip.classList.add("on");
-      renderHome(chip.dataset.filter || "Tous");
-    });
-  });
-  $all("[data-scroll]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const [id, dir] = btn.dataset.scroll.split(":");
-      scrollTrack(id, Number(dir));
-    });
-  });
-}
-
-function bindAuthUI() {
-  const session = Auth.session();
-  const app = $("#app");
-  const auth = $("#authScreen");
-  if (!session) {
-    app?.classList.add("hidden");
-    auth?.classList.remove("hidden");
+function wireAuth() {
+  const user = Auth.session();
+  const authScreen = document.getElementById("authScreen");
+  const app = document.getElementById("app");
+  if (!user) {
+    authScreen.classList.remove("hidden");
+    app.classList.add("hidden");
   } else {
-    auth?.classList.add("hidden");
-    app?.classList.remove("hidden");
-    const av = $("#avatarBtn");
-    if (av) av.textContent = session.avatar || "V";
+    authScreen.classList.add("hidden");
+    app.classList.remove("hidden");
+    document.getElementById("avatarBtn").textContent = (user.name || "V").charAt(0).toUpperCase();
+    document.getElementById("profileEmail").textContent = user.email;
+    bootApp();
   }
 
-  $("#loginForm")?.addEventListener("submit", (e) => {
+  document.getElementById("showRegister").onclick = () => {
+    document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("registerForm").classList.remove("hidden");
+  };
+  document.getElementById("showLogin").onclick = () => {
+    document.getElementById("registerForm").classList.add("hidden");
+    document.getElementById("loginForm").classList.remove("hidden");
+  };
+  document.getElementById("loginForm").onsubmit = (e) => {
     e.preventDefault();
-    const email = $("#loginEmail").value;
-    const pass = $("#loginPass").value;
-    const res = Auth.login(email, pass);
-    const err = $("#authError");
-    if (!res.ok) { err.textContent = res.error; return; }
-    err.textContent = "";
-    location.reload();
-  });
-  $("#registerForm")?.addEventListener("submit", (e) => {
+    const r = Auth.login(
+      document.getElementById("loginEmail").value,
+      document.getElementById("loginPass").value
+    );
+    document.getElementById("loginError").textContent = r.ok ? "" : r.error;
+    if (r.ok) location.reload();
+  };
+  document.getElementById("registerForm").onsubmit = (e) => {
     e.preventDefault();
-    const name = $("#regName").value;
-    const email = $("#regEmail").value;
-    const pass = $("#regPass").value;
-    const res = Auth.register(email, pass, name);
-    const err = $("#authError");
-    if (!res.ok) { err.textContent = res.error; return; }
-    err.textContent = "";
-    location.reload();
-  });
-  $("#showRegister")?.addEventListener("click", () => {
-    $("#loginForm").classList.add("hidden");
-    $("#registerForm").classList.remove("hidden");
-    $("#authError").textContent = "";
-  });
-  $("#showLogin")?.addEventListener("click", () => {
-    $("#registerForm").classList.add("hidden");
-    $("#loginForm").classList.remove("hidden");
-    $("#authError").textContent = "";
-  });
-
-  $("#avatarBtn")?.addEventListener("click", () => {
-    $("#profileMenu")?.classList.toggle("hidden");
-  });
-  $("#logoutBtn")?.addEventListener("click", () => {
+    const r = Auth.register(
+      document.getElementById("regEmail").value,
+      document.getElementById("regPass").value,
+      document.getElementById("regName").value
+    );
+    document.getElementById("regError").textContent = r.ok ? "" : r.error;
+    if (r.ok) location.reload();
+  };
+  document.getElementById("logoutBtn").onclick = () => {
     Auth.logout();
     location.reload();
-  });
+  };
+  document.getElementById("avatarBtn").onclick = () => {
+    document.getElementById("profileMenu").classList.toggle("hidden");
+  };
 }
 
-function bindCookies() {
-  const bar = $("#cookieBar");
-  if (!bar) return;
-  if (Cookie.consent() != null || localStorage.getItem("vx_consent") != null) {
-    bar.classList.add("hidden");
-    return;
+function bootApp() {
+  const hero =
+    CATALOG.find((c) => c.title === "The Boys") ||
+    CATALOG.find((c) => c.type === "tv") ||
+    CATALOG[0];
+  setHero(hero);
+  renderHome("Tous");
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.onclick = () => {
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("on"));
+      chip.classList.add("on");
+      renderHome(chip.dataset.filter);
+    };
+  });
+
+  document.querySelectorAll("[data-scroll]").forEach((btn) => {
+    btn.onclick = () => {
+      const [id, dir] = btn.dataset.scroll.split(":");
+      const track = document.getElementById(id);
+      if (track) track.scrollBy({ left: Number(dir) * track.clientWidth * 0.8, behavior: "smooth" });
+    };
+  });
+
+  const last = Cookie.recall("last_watch");
+  if (last) {
+    const row = document.getElementById("continueRow");
+    const track = document.getElementById("trackContinue");
+    const item = CATALOG.find((c) => String(c.id) === String(last.id));
+    if (item && row && track) {
+      row.style.display = "";
+      track.innerHTML = "";
+      track.appendChild(cardFor(item));
+    }
   }
-  $("#cookieAccept")?.addEventListener("click", () => {
-    Cookie.accept();
-    bar.classList.add("hidden");
-  });
-  $("#cookieReject")?.addEventListener("click", () => {
-    Cookie.reject();
-    bar.classList.add("hidden");
-  });
-}
 
-function bindPlayer() {
-  $("#playerClose")?.addEventListener("click", () => Player.close());
-  $("#playerNext")?.addEventListener("click", () => Player.nextSource());
-  $("#playerReload")?.addEventListener("click", () => Player.reload());
-  $("#playerOverlay")?.addEventListener("click", (e) => {
+  window.addEventListener("scroll", () => {
+    document.getElementById("navbar").classList.toggle("scrolled", scrollY > 40);
+  });
+
+  document.getElementById("playerClose").onclick = () => Player.close();
+  document.getElementById("playerNext").onclick = () => Player.next();
+  document.getElementById("playerReload").onclick = () => Player.reload();
+  document.getElementById("mangaClose").onclick = () => MangaReader.close();
+  document.getElementById("mangaNext").onclick = () => MangaReader.next();
+  document.getElementById("mangaPrev").onclick = () => MangaReader.prev();
+  document.getElementById("playerOverlay").addEventListener("click", (e) => {
     if (e.target.id === "playerOverlay") Player.close();
   });
-  $("#mangaClose")?.addEventListener("click", () => MangaReader.close());
-  $("#mangaNext")?.addEventListener("click", () => MangaReader.next());
-  $("#mangaPrev")?.addEventListener("click", () => MangaReader.prev());
-  $("#mangaOverlay")?.addEventListener("click", (e) => {
+  document.getElementById("mangaOverlay").addEventListener("click", (e) => {
     if (e.target.id === "mangaOverlay") MangaReader.close();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { Player.close(); MangaReader.close(); }
+    if (e.key === "Escape") {
+      Player.close();
+      MangaReader.close();
+    }
   });
 }
 
+function cookieBanner() {
+  if (Cookie.consent() != null || localStorage.getItem("vx_consent") != null) return;
+  const bar = document.getElementById("cookieBar");
+  bar.classList.remove("hidden");
+  document.getElementById("cookieAccept").onclick = () => {
+    Cookie.accept();
+    bar.classList.add("hidden");
+  };
+  document.getElementById("cookieReject").onclick = () => {
+    Cookie.reject();
+    bar.classList.add("hidden");
+  };
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  bindAuthUI();
-  bindCookies();
-  if (!Auth.session()) return;
-  bindNav();
-  bindPlayer();
-  renderHome("Tous");
+  wireAuth();
+  cookieBanner();
 });
