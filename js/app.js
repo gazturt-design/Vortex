@@ -93,11 +93,22 @@ function renderHome(filter = "Tous") {
   }
 }
 
-function wireAuth() {
-  const user = Auth.session();
+async function wireAuth() {
   const authScreen = document.getElementById("authScreen");
   const app = document.getElementById("app");
-  if (!user) {
+
+  await Auth.init();
+  const user = Auth.session();
+
+  if (!Auth.configured()) {
+    authScreen.classList.remove("hidden");
+    app.classList.add("hidden");
+    const sub = authScreen.querySelector(".sub");
+    if (sub) {
+      sub.innerHTML =
+        "Backend requis : configure <code>js/config.js</code> avec Supabase (URL + anon key), puis redéploie.";
+    }
+  } else if (!user) {
     authScreen.classList.remove("hidden");
     app.classList.add("hidden");
   } else {
@@ -116,27 +127,40 @@ function wireAuth() {
     document.getElementById("registerForm").classList.add("hidden");
     document.getElementById("loginForm").classList.remove("hidden");
   };
-  document.getElementById("loginForm").onsubmit = (e) => {
+  document.getElementById("loginForm").onsubmit = async (e) => {
     e.preventDefault();
-    const r = Auth.login(
+    const btn = e.target.querySelector("button.go");
+    if (btn) btn.disabled = true;
+    const r = await Auth.login(
       document.getElementById("loginEmail").value,
       document.getElementById("loginPass").value
     );
-    document.getElementById("loginError").textContent = r.ok ? "" : r.error;
+    document.getElementById("loginError").textContent = r.ok ? "" : r.error || "";
+    if (btn) btn.disabled = false;
     if (r.ok) location.reload();
   };
-  document.getElementById("registerForm").onsubmit = (e) => {
+  document.getElementById("registerForm").onsubmit = async (e) => {
     e.preventDefault();
-    const r = Auth.register(
+    const btn = e.target.querySelector("button.go");
+    if (btn) btn.disabled = true;
+    const r = await Auth.register(
       document.getElementById("regEmail").value,
       document.getElementById("regPass").value,
       document.getElementById("regName").value
     );
-    document.getElementById("regError").textContent = r.ok ? "" : r.error;
-    if (r.ok) location.reload();
+    const err = document.getElementById("regError");
+    if (r.needsConfirm) {
+      err.textContent = r.message || "Vérifie ton e-mail, puis connecte-toi.";
+      err.style.color = "#7dffa0";
+    } else {
+      err.style.color = "";
+      err.textContent = r.ok ? "" : r.error || "";
+    }
+    if (btn) btn.disabled = false;
+    if (r.ok && r.user) location.reload();
   };
-  document.getElementById("logoutBtn").onclick = () => {
-    Auth.logout();
+  document.getElementById("logoutBtn").onclick = async () => {
+    await Auth.logout();
     location.reload();
   };
   document.getElementById("avatarBtn").onclick = () => {
@@ -218,7 +242,7 @@ function cookieBanner() {
   };
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  wireAuth();
+document.addEventListener("DOMContentLoaded", async () => {
+  await wireAuth();
   cookieBanner();
 });
