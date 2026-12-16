@@ -12,15 +12,15 @@
 <body>
   <div id="authScreen" class="auth-screen hidden">
     <div class="auth-card glass">
-      <div class="logo" style="margin-bottom:12px">VORTEX</div>
+      <div class="logo">VORTEX</div>
       <h1>Bienvenue</h1>
-      <p class="sub">Connecte-toi pour regarder films, séries, anime et mangas.</p>
+      <p class="sub">Films, séries, anime et mangas — une expérience fluide.</p>
       <form id="loginForm">
         <label>E-mail</label>
         <input id="loginEmail" type="email" required autocomplete="email" placeholder="toi@email.com" />
         <label>Mot de passe</label>
         <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••" />
-        <p id="authError" class="err"></p>
+        <p id="loginError" class="err"></p>
         <button class="go" type="submit">Se connecter</button>
         <p class="switch">Pas de compte ? <button type="button" id="showRegister">Créer un compte</button></p>
       </form>
@@ -31,7 +31,7 @@
         <input id="regEmail" type="email" required autocomplete="email" placeholder="toi@email.com" />
         <label>Mot de passe</label>
         <input id="regPass" type="password" required autocomplete="new-password" placeholder="••••••••" />
-        <p class="err" id="authError"></p>
+        <p id="regError" class="err"></p>
         <button class="go" type="submit">Créer mon compte</button>
         <p class="switch">Déjà inscrit ? <button type="button" id="showLogin">Connexion</button></p>
       </form>
@@ -42,7 +42,7 @@
     <nav class="nav" id="navbar">
       <div class="logo">VORTEX</div>
       <ul class="nav-links">
-        <li><a href="#" class="active">Accueil</a></li>
+        <li><a href="#" data-nav="home" class="active">Accueil</a></li>
         <li><a href="#series">Séries</a></li>
         <li><a href="#films">Films</a></li>
         <li><a href="#anime">Anime</a></li>
@@ -72,26 +72,56 @@
       </div>
     </header>
 
-    <div class="chips">
+    <div class="chips" id="chips">
       <button class="chip on" data-filter="Tous" type="button">Tous</button>
       <button class="chip" data-filter="Séries" type="button">Séries</button>
       <button class="chip" data-filter="Films" type="button">Films</button>
       <button class="chip" data-filter="Anime" type="button">Anime</button>
+      <button class="chip" data-filter="Action" type="button">Action</button>
+      <button class="chip" data-filter="Science-Fiction" type="button">Sci-Fi</button>
+      <button class="chip" data-filter="Horreur" type="button">Horreur</button>
+      <button class="chip" data-filter="Animation" type="button">Animation</button>
     </div>
 
     <main>
-      <section class="row"><div class="row-head"><h2>Continuer à regarder</h2><div class="row-nav"><button type="button" data-scroll="trackContinue:-1">‹</button><button type="button" data-scroll="trackContinue:1">›</button></div></div><div class="track" id="trackContinue"></div></section>
-      <section class="row" id="series"><div class="row-head"><h2>Séries</h2><div class="row-nav"><button type="button" data-scroll="trackSeries:-1">‹</button><button type="button" data-scroll="trackSeries:1">›</button></div></div><div class="track" id="trackSeries"></div></section>
-      <section class="row" id="films"><div class="row-head"><h2>Films</h2><div class="row-nav"><button type="button" data-scroll="trackFilms:-1">‹</button><button type="button" data-scroll="trackFilms:1">›</button></div></div><div class="track" id="trackFilms"></div></section>
-      <section class="row" id="anime"><div class="row-head"><h2>Anime</h2><div class="row-nav"><button type="button" data-scroll="trackAnime:-1">‹</button><button type="button" data-scroll="trackAnime:1">›</button></div></div><div class="track" id="trackAnime"></div></section>
-      <section class="row"><div class="row-head"><h2>Action</h2><div class="row-nav"><button type="button" data-scroll="trackAction:-1">‹</button><button type="button" data-scroll="trackAction:1">›</button></div></div><div class="track" id="trackAction"></div></section>
-      <section class="row" id="manga"><div class="row-head"><h2>Mangas & scans</h2><div class="row-nav"><button type="button" data-scroll="trackManga:-1">‹</button><button type="button" data-scroll="trackManga:1">›</button></div></div><div class="track" id="trackManga"></div></section>
+      <section class="row" id="continueRow" style="display:none">
+        <div class="row-head"><h2>Reprendre</h2></div>
+        <div class="track" id="trackContinue"></div>
+      </section>
+      <section class="row" id="series">
+        <div class="row-head"><h2>Séries</h2><div class="row-nav"><button type="button" data-scroll="trackSeries:-1">‹</button><button type="button" data-scroll="trackSeries:1">›</button></div></div>
+        <div class="track" id="trackSeries"></div>
+      </section>
+      <section class="row" id="films">
+        <div class="row-head"><h2>Films iconiques</h2><div class="row-nav"><button type="button" data-scroll="trackFilms:-1">‹</button><button type="button" data-scroll="trackFilms:1">›</button></div></div>
+        <div class="track" id="trackFilms"></div>
+      </section>
+      <section class="row" id="anime">
+        <div class="row-head"><h2>Anime</h2><div class="row-nav"><button type="button" data-scroll="trackAnime:-1">‹</button><button type="button" data-scroll="trackAnime:1">›</button></div></div>
+        <div class="track" id="trackAnime"></div>
+      </section>
+      <section class="row" id="action">
+        <div class="row-head"><h2>Action</h2><div class="row-nav"><button type="button" data-scroll="trackAction:-1">‹</button><button type="button" data-scroll="trackAction:1">›</button></div></div>
+        <div class="track" id="trackAction"></div>
+      </section>
+      <section class="row" id="manga">
+        <div class="row-head"><h2>Mangas & scans</h2><div class="row-nav"><button type="button" data-scroll="trackManga:-1">‹</button><button type="button" data-scroll="trackManga:1">›</button></div></div>
+        <div class="track" id="trackManga"></div>
+      </section>
     </main>
 
     <footer>
       <div class="links"><span>Vortex</span><span>Aide</span><span>Confidentialité</span></div>
       <p>© 2026 Vortex</p>
     </footer>
+  </div>
+
+  <div id="cookieBar" class="cookie-bar glass hidden">
+    <p>Cookies pour session, préférences et reprise de lecture.</p>
+    <div class="actions">
+      <button type="button" class="reject" id="cookieReject">Refuser</button>
+      <button type="button" class="accept" id="cookieAccept">Accepter</button>
+    </div>
   </div>
 
   <div class="overlay" id="playerOverlay">
@@ -121,35 +151,11 @@
     </div>
   </div>
 
-  <div class="cookie-bar glass" id="cookieBar">
-    <p>Vortex utilise des cookies et le stockage local pour la session, les préférences et la reprise de lecture.</p>
-    <div class="actions">
-      <button type="button" class="reject" id="cookieReject">Refuser</button>
-      <button type="button" class="accept" id="cookieAccept">Accepter</button>
-    </div>
-  </div>
-
   <script src="js/cookies.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/catalog.js"></script>
   <script src="js/player.js"></script>
   <script src="js/manga.js"></script>
   <script src="js/app.js"></script>
-  <script>
-    (function () {
-      const s = Auth.session();
-      if (s) {
-        document.getElementById("authScreen").classList.add("hidden");
-        document.getElementById("app").classList.remove("hidden");
-        const av = document.getElementById("avatarBtn");
-        if (av) av.textContent = s.avatar || "V";
-        const pe = document.getElementById("profileEmail");
-        if (pe) pe.textContent = s.email || s.name;
-      } else {
-        document.getElementById("authScreen").classList.remove("hidden");
-        document.getElementById("app").classList.add("hidden");
-      }
-    })();
-  </script>
 </body>
 </html>
