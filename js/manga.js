@@ -1,5 +1,10 @@
+/**
+ * Lecteur scans multi-sources
+ * - Chapitres: proxy Vercel /api/md → MangaDex
+ * - Pages: at-home MangaDex EN DIRECT navigateur (évite challenge datacenter)
+ * - Secours: ComicK via /api/comick
+ */
 const MangaReader = {
-  bases: ["/api/md?path=", "https://api.mangadex.org/"],
   cache: {},
   slug: null,
   title: "",
@@ -10,347 +15,288 @@ const MangaReader = {
 
   KNOWN: {
     "one-piece": "a1c7c817-4e59-43b7-9365-09675a149a6f",
-    "jujutsu-kaisen": "c52b2ce3-7f95-469c-96b0-4795968059f9",
-    "chainsaw-man": "a77742b1-bef6-49a4-ad3b-a6a5e9d5c4e1",
-    "berserk": "80151381-3df5-4b27-9fc9-3c0f22d1cba8",
-    "demon-slayer-kimetsu-no-yaiba": "78964148-2172-4c63-ae91-d6d18b625bba",
+    "jujutsu-kaisen": "c52b2ce3-7f95-469c-96b0-479524fb7a1a",
+    "chainsaw-man": "a77742b1-befd-49a4-bff5-1ad4e6b0ef7b",
+    "berserk": "801513ba-a712-498c-8f57-cae55b38cc92",
+    "solo-leveling": "32d76d19-8a05-4db0-9fc2-e0b0648fe9d0",
+    "tower-of-god": "c0ee660b-f9f2-45c3-8068-5123ff53f84a",
+    "vinland-saga": "5d1fc77e-706a-4fc5-bea8-486c9be0145d",
+    "demon-slayer-kimetsu-no-yaiba": "789642f8-ca89-4e4e-8f7b-eee4d17ea08b",
+    "spy-x-family": "6b958848-c885-4735-9201-12ee77abcb3c",
+    "blue-lock": "4141c5dc-c525-4df5-afd7-cc7d192a832f",
+    "kaiju-no-8": "237d527f-adb5-420e-8e6e-b7dd006fbe47",
+    "dandadan": "68112dc1-2b80-4f20-beb8-2f2a8716a430",
   },
 
-  async fetchJson(pathAndQuery) {
-    let lastErr = null;
-    for (const base of this.bases) {
-      try {
-        let url;
-        if (base.startsWith("/api/md")) {
-          const [path, qs] = pathAndQuery.split("?");
-          url = `/api/md?path=${encodeURIComponent(path)}${qs ? "&" + qs : ""}`;
-        } else {
-          url = base + pathAndQuery;
-        }
-        const res = await fetch(url, {
-          headers: { Accept: "application/json" },
-          credentials: "omit",
-        });
-        const ct = res.headers.get("content-type") || "";
-        if (!res.ok) { lastErr = new Error(`HTTP ${res.status}`); continue; }
-        if (!ct.includes("json")) { lastErr = new Error("Réponse non-JSON (challenge)"); continue; }
-        const data = await res.json();
-        if (data.error) { lastErr = new Error(data.error); continue; }
-        return data;
-      } catch (e) { lastErr = e; }
+  status(msg, isErr) {
+    const el = document.getElementById("mangaStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.style.color = isErr ? "#ff9f0a" : "#8e8e93";
+  },
+
+  async mdProxy(path, query = "") {
+    const q = query ? (query.startsWith("&") ? query : "&" + query) : "";
+    const url = `/api/md?path=${encodeURIComponent(path)}${q}`;
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    const ct = res.headers.get("content-type") || "";
+    if (!res.ok || !ct.includes("json")) {
+      const t = await res.text().catch(() => "");
+      throw new Error(`MangaDex proxy ${res.status}: ${t.slice(0, 120)}`);
     }
-    throw lastErr || new Error("MangaDex indisponible");
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    return data;
   },
 
-  async fetchComickSearch(title) {
-    const q = encodeURIComponent(title);
-    const urls = [
-      `https://api.comick.fun/v1.0/search/?q=${q}&limit=8`,
-      `https://api.comick.fun/search?q=${q}&limit=8`,
-    ];
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, { headers: { Accept: "application/json" }, credentials: "omit" });
-        if (!res.ok) continue;
-        const data = await res.json();
-        const list = Array.isArray(data) ? data : data?.data || [];
-        if (list.length) return list;
-      } catch {}
-    }
-    return [];
+  async comickProxy(path) {
+    const url = `/api/comick?path=${encodeURIComponent(path)}`;
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!res.ok) throw new Error(`ComicK ${res.status}`);
+    return res.json();
   },
 
-  async fetchComickChapters(hid) {
-    const urls = [
-      `https://api.comick.fun/comic/${hid}/chapters?lang=en&limit=100`,
-      `https://api.comick.fun/comic/${encodeURIComponent(hid)}/chapters?lang=en`,
-    ];
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, { headers: { Accept: "application/json" } });
-        if (!res.ok) continue;
-        const data = await res.json();
-        const ch = data?.chapters || data?.data || [];
-        if (ch.length) return ch;
-      } catch {}
-    }
-    return [];
-  },
-
-  async fetchComickPages(chapterHid) {
-    const urls = [
-      `https://api.comick.fun/chapter/${chapterHid}/get_images`,
-      `https://api.comick.fun/chapter/${chapterHid}`,
-    ];
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, { headers: { Accept: "application/json" } });
-        if (!res.ok) continue;
-        const data = await res.json();
-        if (Array.isArray(data) && data[0]?.b2key) {
-          return data.map((p, i) => ({ page: i + 1, url: `https://meo.comick.pictures/${p.b2key}` }));
-        }
-        if (data?.chapter?.md_images) {
-          return data.chapter.md_images.map((p, i) => ({
-            page: i + 1,
-            url: `https://meo.comick.pictures/${p.b2key}`,
-          }));
-        }
-        if (Array.isArray(data?.images)) {
-          return data.images.map((u, i) => ({
-            page: i + 1,
-            url: typeof u === "string" ? u : u.url || u.img,
-          }));
-        }
-      } catch {}
-    }
-    return [];
-  },
-
-  async resolveMangaDex(title, slug) {
-    if (this.cache[slug]?.id && !String(this.cache[slug].id).includes("placeholder")) {
+  async resolveMangaDex(slug, title) {
+    if (this.cache[slug]?.id && this.cache[slug].provider === "mangadex") {
       return this.cache[slug];
     }
     const known = this.KNOWN[slug];
-    if (known && known.length > 20) {
-      this.cache[slug] = { id: known, chapters: null, provider: "mangadex" };
+    if (known) {
+      this.cache[slug] = { id: known, provider: "mangadex", chapters: null };
       return this.cache[slug];
     }
-    const q = new URLSearchParams({
-      title,
-      limit: "12",
-      "order[relevance]": "desc",
-      "contentRating[]": "safe",
-    });
-    let path = `manga?${q.toString()}&contentRating[]=suggestive`;
-    const json = await this.fetchJson(path);
-    const list = json.data || [];
-    if (!list.length) throw new Error("Manga introuvable sur MangaDex");
-    let best = list[0];
-    const t = title.toLowerCase();
-    for (const item of list) {
-      const titles = item.attributes?.title || {};
-      const en = (titles.en || titles["ja-ro"] || Object.values(titles)[0] || "").toLowerCase();
-      if (en.includes(t) || t.includes(en.slice(0, 12))) {
-        best = item;
-        break;
-      }
-    }
-    this.cache[slug] = { id: best.id, chapters: null, provider: "mangadex" };
+    const data = await this.mdProxy(
+      "manga",
+      `&title=${encodeURIComponent(title)}&limit=5&order[followedCount]=desc&availableTranslatedLanguage[]=en`
+    );
+    const best = (data.data || [])[0];
+    if (!best) throw new Error("Titre introuvable sur MangaDex");
+    this.cache[slug] = { id: best.id, provider: "mangadex", chapters: null };
     return this.cache[slug];
   },
 
-  async loadChaptersMangaDex(mangaId) {
-    const qs = new URLSearchParams({
-      limit: "100",
-      "translatedLanguage[]": "en",
-      "order[chapter]": "asc",
-      "contentRating[]": "safe",
-    });
-    let path = `manga/${mangaId}/feed?${qs}&contentRating[]=suggestive&contentRating[]=erotica`;
-    const json = await this.fetchJson(path);
-    const raw = json.data || [];
-    const chapters = raw.map((c) => ({
-      id: c.id,
-      chapter: c.attributes?.chapter || "?",
-      title: c.attributes?.title || "",
-    }));
-    const seen = new Set();
-    const dedup = [];
-    for (const c of chapters) {
+  async loadMangaDexChapters(mangaId) {
+    const data = await this.mdProxy(
+      `manga/${mangaId}/feed`,
+      "&limit=100&translatedLanguage[]=en&order[chapter]=asc&includeEmptyPages=0&includeFuturePublishAt=0&includeExternalUrl=0&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica"
+    );
+    const list = (data.data || [])
+      .map((c) => ({
+        id: c.id,
+        chapter: c.attributes?.chapter || "?",
+        title: c.attributes?.title || "",
+        pages: c.attributes?.pages || 0,
+      }))
+      .filter((c) => c.pages > 0 || c.chapter !== "?");
+    const byNum = new Map();
+    for (const c of list) {
       const k = String(c.chapter);
-      if (seen.has(k)) continue;
-      seen.add(k);
-      dedup.push(c);
+      if (!byNum.has(k) || (c.pages || 0) > (byNum.get(k).pages || 0)) byNum.set(k, c);
     }
-    return dedup;
+    return [...byNum.values()].sort((a, b) => {
+      const na = parseFloat(a.chapter),
+        nb = parseFloat(b.chapter);
+      if (isNaN(na) || isNaN(nb)) return String(a.chapter).localeCompare(String(b.chapter));
+      return na - nb;
+    });
   },
 
-  async loadPagesMangaDex(chapterId) {
-    const atHome = await this.fetchJson(`at-home/server/${chapterId}?forcePort443=true`);
-    const base = atHome.baseUrl;
-    const ch = atHome.chapter || {};
+  async loadMangaDexPages(chapterId) {
+    const url = `https://api.mangadex.org/at-home/server/${chapterId}?forcePort443=true`;
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      credentials: "omit",
+    });
+    if (!res.ok) throw new Error(`at-home ${res.status}`);
+    const ct = res.headers.get("content-type") || "";
+    if (!ct.includes("json")) throw new Error("at-home challenge navigateur");
+    const data = await res.json();
+    const base = data.baseUrl;
+    const ch = data.chapter;
     const hash = ch.hash;
     const files = ch.dataSaver || ch.data || [];
     const quality = ch.dataSaver ? "data-saver" : "data";
-    return files.map((file, i) => ({
+    return files.map((f, i) => ({
       page: i + 1,
-      url: `${base}/${quality}/${hash}/${file}`,
+      url: `${base}/${quality}/${hash}/${f}`,
     }));
   },
 
-  async open(slug, title, startChapter = 1) {
+  async resolveComick(title) {
+    const list = await this.comickProxy(`v1.0/search/?q=${encodeURIComponent(title)}&limit=8`);
+    const arr = Array.isArray(list) ? list : list?.data || [];
+    if (!arr.length) throw new Error("ComicK: aucun résultat");
+    const hit = arr[0];
+    const hid = hit.hid || hit.id;
+    if (!hid) throw new Error("ComicK: hid manquant");
+    return { hid, title: hit.title || title };
+  },
+
+  async loadComickChapters(hid) {
+    const data = await this.comickProxy(`comic/${hid}/chapters?lang=en&limit=120`);
+    const ch = data?.chapters || data?.data || [];
+    return ch
+      .map((c) => ({
+        id: c.hid || c.id,
+        chapter: c.chap || c.chapter || "?",
+        title: c.title || "",
+        pages: c.pages || 0,
+      }))
+      .filter((c) => c.id)
+      .sort((a, b) => parseFloat(a.chapter) - parseFloat(b.chapter));
+  },
+
+  async loadComickPages(chapterHid) {
+    const data = await this.comickProxy(`chapter/${chapterHid}`);
+    if (Array.isArray(data) && data[0]?.b2key) {
+      return data.map((p, i) => ({
+        page: i + 1,
+        url: `https://meo.comick.pictures/${p.b2key}`,
+      }));
+    }
+    if (data?.chapter?.images) {
+      return data.chapter.images.map((p, i) => ({
+        page: i + 1,
+        url: p.url || p,
+      }));
+    }
+    if (data?.images) {
+      return data.images.map((p, i) => ({
+        page: i + 1,
+        url: typeof p === "string" ? p : p.url,
+      }));
+    }
+    try {
+      const imgs = await this.comickProxy(`chapter/${chapterHid}/get_images`);
+      if (Array.isArray(imgs)) {
+        return imgs.map((p, i) => ({
+          page: i + 1,
+          url: p.b2key ? `https://meo.comick.pictures/${p.b2key}` : p.url || p,
+        }));
+      }
+    } catch {}
+    throw new Error("ComicK: pages introuvables");
+  },
+
+  async open(slug, title, chapter = 1) {
     this.slug = slug;
     this.title = title;
-    this.chapterIndex = Math.max(0, (startChapter || 1) - 1);
-    this.chapters = [];
-    this.source = "mangadex";
-    this.comickHid = null;
-
+    this.chapterIndex = Math.max(0, (chapter || 1) - 1);
     const overlay = document.getElementById("mangaOverlay");
-    const status = document.getElementById("mangaStatus");
     const pagesEl = document.getElementById("mangaPages");
-    const titleEl = document.getElementById("mangaTitle");
-    const meta = document.getElementById("mangaMeta");
-    if (!overlay) return;
-
-    titleEl.textContent = title;
-    meta.textContent = "Chargement…";
-    status.textContent = "Recherche des chapitres…";
-    status.style.display = "block";
+    document.getElementById("mangaTitle").textContent = title;
+    document.getElementById("mangaMeta").textContent = "Chargement…";
     pagesEl.innerHTML = "";
+    this.status("Résolution du titre…");
     overlay.classList.add("open");
     document.body.style.overflow = "hidden";
 
+    let loaded = false;
     try {
-      const resolved = await this.resolveMangaDex(title, slug);
-      this.chapters = await this.loadChaptersMangaDex(resolved.id);
-      if (!this.chapters.length) throw new Error("Aucun chapitre EN");
+      const ref = await this.resolveMangaDex(slug, title);
       this.source = "mangadex";
-      status.style.display = "none";
-      await this.renderChapter();
-      return;
-    } catch (e1) {
-      status.textContent = `MangaDex: ${e1.message}. Essai ComicK…`;
+      this.status("Liste des chapitres (MangaDex)…");
+      this.chapters = await this.loadMangaDexChapters(ref.id);
+      if (!this.chapters.length) throw new Error("Aucun chapitre EN");
+      loaded = true;
+    } catch (e) {
+      console.warn("MangaDex fail", e);
+      this.status("MangaDex KO — bascule ComicK…");
     }
 
-    try {
-      const list = await this.fetchComickSearch(title);
-      if (!list.length) throw new Error("Aucun résultat ComicK");
-      const hit = list[0];
-      this.comickHid = hit.hid || hit.slug || hit.id;
-      const chs = await this.fetchComickChapters(this.comickHid);
-      if (!chs.length) throw new Error("Pas de chapitres ComicK");
-      this.chapters = chs
-        .map((c) => ({
-          id: c.hid || c.id,
-          chapter: c.chap || c.chapter || "?",
-          title: c.title || "",
-        }))
-        .reverse();
-      this.source = "comick";
-      status.style.display = "none";
-      await this.renderChapter();
-      return;
-    } catch (e2) {
-      status.style.display = "block";
-      status.innerHTML =
-        `Sources indisponibles.<br><small>${e2.message}</small><br>` +
-        `<a href="https://cubari.moe/" target="_blank" rel="noopener" style="color:#7dffa0">Cubari</a> · ` +
-        `<a href="https://mangadex.org/search?q=${encodeURIComponent(title)}" target="_blank" rel="noopener" style="color:#7dffa0">MangaDex web</a>`;
-      meta.textContent = "Échec multi-sources";
+    if (!loaded) {
+      try {
+        const ref = await this.resolveComick(title);
+        this.source = "comick";
+        this.comickHid = ref.hid;
+        this.chapters = await this.loadComickChapters(ref.hid);
+        if (!this.chapters.length) throw new Error("ComicK sans chapitres");
+        loaded = true;
+      } catch (e2) {
+        console.warn("ComicK fail", e2);
+        this.status(
+          "Sources indisponibles (MangaDex challenge / ComicK). Réessaie plus tard.",
+          true
+        );
+        document.getElementById("mangaMeta").textContent = "Erreur sources";
+        return;
+      }
     }
+
+    if (this.chapterIndex >= this.chapters.length) this.chapterIndex = 0;
+    await this.renderChapter();
   },
 
   async renderChapter() {
-    const status = document.getElementById("mangaStatus");
-    const pagesEl = document.getElementById("mangaPages");
-    const meta = document.getElementById("mangaMeta");
     const ch = this.chapters[this.chapterIndex];
-    if (!ch) {
-      status.textContent = "Chapitre introuvable";
-      status.style.display = "block";
-      return;
-    }
-    meta.textContent = `${this.source === "comick" ? "ComicK" : "MangaDex"} · Ch. ${ch.chapter}` +
-      `${ch.title ? " — " + ch.title : ""} · ${this.chapterIndex + 1}/${this.chapters.length}`;
-    status.textContent = "Chargement des pages…";
-    status.style.display = "block";
+    if (!ch) return;
+    const pagesEl = document.getElementById("mangaPages");
     pagesEl.innerHTML = "";
+    document.getElementById("mangaMeta").textContent =
+      `Ch. ${ch.chapter}${ch.title ? " — " + ch.title : ""} · ${this.chapterIndex + 1}/${this.chapters.length} · ${this.source}`;
+    this.status("Chargement des pages…");
 
-    let pages = [];
     try {
-      pages = this.source === "comick"
-        ? await this.fetchComickPages(ch.id)
-        : await this.loadPagesMangaDex(ch.id);
+      let pages = [];
+      if (this.source === "mangadex") {
+        pages = await this.loadMangaDexPages(ch.id);
+      } else {
+        pages = await this.loadComickPages(ch.id);
+      }
+      if (!pages.length) throw new Error("0 pages");
+      this.status(`${pages.length} pages`);
+      for (const p of pages) {
+        const img = document.createElement("img");
+        img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
+        img.alt = `Page ${p.page}`;
+        img.src = p.url;
+        img.onerror = function () {
+          this.style.opacity = "0.3";
+          this.alt = "Page indisponible";
+        };
+        pagesEl.appendChild(img);
+      }
     } catch (e) {
-      status.textContent = "Pages: " + e.message;
-      return;
+      console.warn(e);
+      if (this.source === "mangadex") {
+        this.status("Pages MangaDex bloquées — essai ComicK…", true);
+        try {
+          const ref = await this.resolveComick(this.title);
+          this.source = "comick";
+          this.comickHid = ref.hid;
+          this.chapters = await this.loadComickChapters(ref.hid);
+          this.chapterIndex = Math.min(this.chapterIndex, this.chapters.length - 1);
+          await this.renderChapter();
+          return;
+        } catch (e2) {
+          this.status("Impossible de charger les pages. " + (e.message || ""), true);
+        }
+      } else {
+        this.status("Impossible de charger les pages. " + (e.message || ""), true);
+      }
     }
-    if (!pages.length) {
-      status.textContent = "Aucune page pour ce chapitre";
-      return;
-    }
-    status.style.display = "none";
-    for (const p of pages) {
-      const img = document.createElement("img");
-      img.loading = "lazy";
-      img.referrerPolicy = "no-referrer";
-      img.alt = `Page ${p.page}`;
-      img.src = p.url;
-      img.onerror = function () {
-        this.style.opacity = "0.3";
-        this.alt = "Page manquante";
-      };
-      pagesEl.appendChild(img);
-    }
-    pagesEl.scrollTop = 0;
   },
 
   async next() {
     if (this.chapterIndex < this.chapters.length - 1) {
       this.chapterIndex++;
       await this.renderChapter();
+      document.getElementById("mangaPages")?.scrollTo?.(0, 0);
     }
   },
   async prev() {
     if (this.chapterIndex > 0) {
       this.chapterIndex--;
       await this.renderChapter();
+      document.getElementById("mangaPages")?.scrollTo?.(0, 0);
     }
   },
   close() {
     document.getElementById("mangaOverlay")?.classList.remove("open");
     document.body.style.overflow = "";
-    const pages = document.getElementById("mangaPages");
-    if (pages) pages.innerHTML = "";
+    const pagesEl = document.getElementById("mangaPages");
+    if (pagesEl) pagesEl.innerHTML = "";
   },
 };
-
-const MangaPosters = {
-  async hydrate() {
-    const cards = document.querySelectorAll("#trackManga .card");
-    if (!cards.length || !window.MANGA) return;
-    for (const m of MANGA) {
-      try {
-        const q = encodeURIComponent(m.title);
-        const res = await fetch(`https://api.jikan.moe/v4/manga?q=${q}&limit=3`);
-        if (!res.ok) continue;
-        const data = await res.json();
-        const hit =
-          (data.data || []).find(
-            (x) =>
-              (x.title || "").toLowerCase().includes(m.title.toLowerCase().slice(0, 8)) ||
-              (x.title_english || "").toLowerCase().includes(m.title.toLowerCase().slice(0, 8))
-          ) || (data.data || [])[0];
-        const url =
-          hit?.images?.jpg?.large_image_url ||
-          hit?.images?.jpg?.image_url ||
-          hit?.images?.webp?.large_image_url;
-        if (url) {
-          m.poster = url;
-          const card = [...cards].find(
-            (c) => c.querySelector(".card-label")?.textContent === m.title
-          );
-          if (card) {
-            let img = card.querySelector("img");
-            if (!img) {
-              const ph = card.querySelector(".ph");
-              img = document.createElement("img");
-              img.alt = m.title;
-              img.loading = "lazy";
-              img.referrerPolicy = "no-referrer";
-              if (ph) ph.replaceWith(img);
-              else card.insertBefore(img, card.firstChild);
-            }
-            img.src = url;
-          }
-        }
-      } catch {}
-      await new Promise((r) => setTimeout(r, 400));
-    }
-  },
-};
-
 window.MangaReader = MangaReader;
-window.MangaPosters = MangaPosters;
