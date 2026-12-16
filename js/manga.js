@@ -8,9 +8,8 @@ const MangaReader = {
 
   async resolve(title, slug) {
     if (this.cache[slug]?.id) return this.cache[slug];
-    const res = await fetch(
-      `${this.api}/manga?title=${encodeURIComponent(title)}&limit=8&order[relevance]=desc&contentRating[]=safe&contentRating[]=suggestive`
-    );
+    const url = `${this.api}/manga?title=${encodeURIComponent(title)}&limit=12&order[relevance]=desc&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica`;
+    const res = await fetch(url);
     if (!res.ok) throw new Error("MangaDex indisponible");
     const json = await res.json();
     const list = json.data || [];
@@ -19,11 +18,8 @@ const MangaReader = {
     const t = title.toLowerCase();
     for (const item of list) {
       const titles = item.attributes?.title || {};
-      const en = titles.en || titles["ja-ro"] || Object.values(titles)[0] || "";
-      if (en.toLowerCase().includes(t) || t.includes(en.toLowerCase())) {
-        best = item;
-        break;
-      }
+      const en = (titles.en || titles["ja-ro"] || Object.values(titles)[0] || "").toLowerCase();
+      if (en.includes(t) || t.includes(en)) { best = item; break; }
     }
     this.cache[slug] = { id: best.id, chapters: null };
     return this.cache[slug];
@@ -35,7 +31,7 @@ const MangaReader = {
     const chapters = [];
     for (const lang of ["fr", "en"]) {
       let offset = 0;
-      while (offset < 400) {
+      while (offset < 500) {
         const res = await fetch(
           `${this.api}/manga/${info.id}/feed?limit=100&offset=${offset}&translatedLanguage[]=${lang}&order[chapter]=asc&includeEmptyPages=0&includeFuturePublishAt=0&includeExternalUrl=0`
         );
@@ -57,6 +53,17 @@ const MangaReader = {
     return info.chapters;
   },
 
+  async pagesFor(chapterId) {
+    const res = await fetch(`${this.api}/at-home/server/${chapterId}`);
+    if (!res.ok) throw new Error("Chapitre indisponible");
+    const data = await res.json();
+    const base = data.baseUrl;
+    const hash = data.chapter.hash;
+    const files = data.chapter.data || data.chapter.dataSaver || [];
+    const quality = data.chapter.data ? "data" : "data-saver";
+    return files.map((f) => `${base}/${quality}/${hash}/${f}`);
+  },
+
   async open(slug, title, startChap = 1) {
     this.slug = slug;
     this.title = title;
@@ -64,24 +71,22 @@ const MangaReader = {
     const titleEl = document.getElementById("mangaTitle");
     const pages = document.getElementById("mangaPages");
     const status = document.getElementById("mangaStatus");
+    const meta = document.getElementById("mangaMeta");
     titleEl.textContent = title;
     pages.innerHTML = "";
     status.textContent = "Chargement des chapitres…";
     status.classList.remove("hidden");
     overlay.classList.add("open");
     document.body.style.overflow = "hidden";
-
     try {
       this.chapters = await this.loadChapters(slug, title);
-      if (!this.chapters.length) throw new Error("Aucun chapitre disponible");
+      if (!this.chapters.length) throw new Error("Aucun chapitre trouvé");
       let idx = this.chapters.findIndex((c) => c.n >= startChap);
       if (idx < 0) idx = 0;
       this.chapterIndex = idx;
       await this.renderChapter();
     } catch (e) {
-      status.textContent = e.message || "Erreur MangaDex";
-      pages.innerHTML = `<p style="padding:24px;color:#8e8e93;text-align:center">${e.message}<br><br>
-        <a href="https://mangadex.org/search?q=${encodeURIComponent(title)}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Ouvrir sur MangaDex</a></p>`;
+      status.textContent = e.message || "Erreur de lecture";
     }
   },
 
@@ -91,30 +96,27 @@ const MangaReader = {
     const status = document.getElementById("mangaStatus");
     const meta = document.getElementById("mangaMeta");
     if (!ch) return;
-    meta.textContent = `Chapitre ${ch.n} · ${this.chapterIndex + 1}/${this.chapters.length}`;
+    meta.textContent = `Chapitre ${ch.n} · ${ch.lang?.toUpperCase() || ""} · ${this.chapterIndex + 1}/${this.chapters.length}`;
     status.textContent = "Chargement des pages…";
     status.classList.remove("hidden");
     pages.innerHTML = "";
-
-    const res = await fetch(`${this.api}/at-home/server/${ch.id}`);
-    if (!res.ok) throw new Error("Serveur de pages indisponible");
-    const data = await res.json();
-    const base = data.baseUrl;
-    const hash = data.chapter.hash;
-    const files = data.chapter.dataSaver || data.chapter.data || [];
-    const quality = data.chapter.dataSaver ? "data-saver" : "data";
-
-    for (const file of files) {
-      const img = document.createElement("img");
-      img.loading = "lazy";
-      img.alt = "Page";
-      img.src = `${base}/${quality}/${hash}/${file}`;
-      img.onerror = () => { img.style.display = "none"; };
-      pages.appendChild(img);
+    try {
+      const imgs = await this.pagesFor(ch.id);
+      status.classList.add("hidden");
+      imgs.forEach((src, i) => {
+        const img = document.createElement("img");
+        img.loading = i < 3 ? "eager" : "lazy";
+        img.alt = `Page ${i + 1}`;
+        img.referrerPolicy = "no-referrer";
+        img.src = src;
+        img.onerror = () => { img.style.display = "none"; };
+        pages.appendChild(img);
+      });
+      pages.scrollTop = 0;
+      Cookie.remember("last_manga", { slug: this.slug, title: this.title, chapter: ch.n, t: Date.now() });
+    } catch (e) {
+      status.textContent = e.message || "Pages indisponibles";
     }
-    status.classList.add("hidden");
-    pages.scrollTop = 0;
-    Cookie.remember("last_manga", { slug: this.slug, title: this.title, chap: ch.n, t: Date.now() });
   },
 
   async next() {
@@ -136,4 +138,5 @@ const MangaReader = {
     if (pages) pages.innerHTML = "";
   },
 };
+
 window.MangaReader = MangaReader;
