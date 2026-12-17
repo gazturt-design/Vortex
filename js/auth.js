@@ -1,3 +1,7 @@
+/**
+ * Auth Supabase — nom d'utilisateur (email synthétique en interne)
+ * username → username@vx.local
+ */
 const Auth = {
   _client: null,
   _user: null,
@@ -23,6 +27,15 @@ const Auth = {
     return this._client;
   },
 
+  toEmail(username) {
+    const u = String(username || "").trim().toLowerCase()
+      .replace(/@.*/g, "")
+      .replace(/[^a-z0-9._-]/g, "")
+      .slice(0, 32);
+    if (!u || u.length < 3) return null;
+    return u + "@vx.local";
+  },
+
   async init() {
     if (this._ready) return this._ready;
     this._ready = (async () => {
@@ -37,6 +50,8 @@ const Auth = {
         : null;
       sb.auth.onAuthStateChange((_event, session) => {
         this._user = session?.user ? this._mapUser(session.user, session) : null;
+        if (this._user) Cookie.set("vx_uid", this._user.id, 30);
+        else Cookie.remove("vx_uid");
       });
       if (this._user) Cookie.set("vx_uid", this._user.id, 30);
       else Cookie.remove("vx_uid");
@@ -47,43 +62,42 @@ const Auth = {
 
   _mapUser(user, session) {
     const meta = user.user_metadata || {};
+    const email = user.email || "";
+    const fromEmail = email.endsWith("@vx.local") ? email.replace(/@vx\.local$/, "") : null;
     return {
       id: user.id,
-      email: user.email,
-      name: meta.name || meta.full_name || (user.email || "").split("@")[0],
-      avatar: (meta.name || user.email || "V").charAt(0).toUpperCase(),
+      email,
+      username: meta.username || meta.name || fromEmail || email.split("@")[0],
+      name: meta.name || meta.username || fromEmail || email.split("@")[0],
       access_token: session?.access_token || null,
     };
   },
 
-  session() {
-    return this._user;
-  },
-
-  async register(email, password, name) {
-    email = (email || "").trim().toLowerCase();
-    name = (name || "").trim();
-    if (!this.configured()) {
-      return {
-        ok: false,
-        error:
-          "Backend non configuré. Ajoute SUPABASE_URL et SUPABASE_ANON_KEY dans js/config.js.",
-      };
-    }
-    if (!email || !password || !name) return { ok: false, error: "Tous les champs sont requis." };
-    if (password.length < 6) return { ok: false, error: "Mot de passe : 6 caractères minimum." };
+  async register(username, password, displayName) {
+    username = String(username || "").trim();
+    displayName = String(displayName || username).trim();
+    if (!this.configured()) return { ok: false, error: "Backend non configuré." };
+    const email = this.toEmail(username);
+    if (!email) return { ok: false, error: "Pseudo : 3–32 caractères (lettres, chiffres, . _ -)." };
+    if (!password || password.length < 6) return { ok: false, error: "Mot de passe : 6 caractères minimum." };
 
     const sb = this.client();
     const { data, error } = await sb.auth.signUp({
       email,
       password,
-      options: { data: { name } },
+      options: {
+        data: {
+          username: email.replace(/@vx\.local$/, ""),
+          name: displayName,
+        },
+      },
     });
     if (error) return { ok: false, error: error.message };
 
     if (data.session?.user) {
       this._user = this._mapUser(data.session.user, data.session);
       Cookie.set("vx_uid", this._user.id, 30);
+      Cookie.set("vx_user", this._user.username, 30);
       await this._syncServerCookie(data.session.access_token);
       return { ok: true, user: this._user };
     }
@@ -91,37 +105,33 @@ const Auth = {
       ok: true,
       user: null,
       needsConfirm: true,
-      message: "Compte créé. Vérifie ton e-mail si la confirmation est activée, puis connecte-toi.",
+      message: "Compte créé. Désactive la confirmation e-mail dans Supabase (Auth → Providers → Email).",
     };
   },
 
-  async login(email, password) {
-    email = (email || "").trim().toLowerCase();
-    if (!this.configured()) {
-      return {
-        ok: false,
-        error: "Backend non configuré. Ajoute SUPABASE_URL et SUPABASE_ANON_KEY dans js/config.js.",
-      };
-    }
-    if (!email || !password) return { ok: false, error: "E-mail et mot de passe requis." };
+  async login(username, password) {
+    username = String(username || "").trim();
+    if (!this.configured()) return { ok: false, error: "Backend non configuré." };
+    const email = this.toEmail(username);
+    if (!email || !password) return { ok: false, error: "Pseudo et mot de passe requis." };
 
     const sb = this.client();
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) return { ok: false, error: error.message };
     this._user = this._mapUser(data.user, data.session);
     Cookie.set("vx_uid", this._user.id, 30);
+    Cookie.set("vx_user", this._user.username, 30);
     await this._syncServerCookie(data.session.access_token);
     return { ok: true, user: this._user };
   },
 
   async logout() {
     if (this.configured()) {
-      try {
-        await this.client().auth.signOut();
-      } catch {}
+      try { await this.client().auth.signOut(); } catch {}
     }
     this._user = null;
     Cookie.remove("vx_uid");
+    Cookie.remove("vx_user");
     try {
       await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
     } catch {}
