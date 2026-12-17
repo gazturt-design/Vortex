@@ -48,7 +48,7 @@
     <div class="nf-right">
       <button class="nf-icon-btn" onclick="playRandom()" title="Aléatoire">🎲</button>
       <button class="nf-icon-btn" onclick="openSearch()" title="Rechercher">🔍</button>
-      <div class="nf-avatar">V</div>
+      <div class="nf-avatar" id="nfAvatar" onclick="openAccount()" title="Compte">V</div>
     </div>
   </div>
 
@@ -132,6 +132,37 @@
   </div>
 </div>
 
+<div class="auth-overlay" id="authOverlay" style="display:none;position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px">
+  <div style="width:min(380px,100%);background:#141414;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:24px">
+    <div style="color:#e50914;font-weight:900;font-size:1.4rem;margin-bottom:8px">VORTEX</div>
+    <p id="authSubtitle" style="color:#999;font-size:.85rem;margin-bottom:16px">Connexion</p>
+    <form id="authLoginForm">
+      <input id="authEmail" type="email" required placeholder="E-mail" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff"/>
+      <input id="authPass" type="password" required placeholder="Mot de passe" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff"/>
+      <input id="authName" type="text" placeholder="Prénom (inscription)" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff;display:none"/>
+      <p id="authErr" style="color:#ff9f0a;font-size:.8rem;min-height:1.2em"></p>
+      <button type="submit" style="width:100%;padding:12px;border-radius:6px;background:#e50914;color:#fff;font-weight:700;margin-top:6px">Continuer</button>
+    </form>
+    <p style="margin-top:14px;font-size:.8rem;color:#888;text-align:center">
+      <button type="button" id="authToggleMode" style="background:none;color:#fff;text-decoration:underline;font-size:.8rem">Créer un compte</button>
+      · <button type="button" id="authCloseBtn" style="background:none;color:#888;font-size:.8rem">Plus tard</button>
+    </p>
+  </div>
+</div>
+
+<div id="cookieBar" style="display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9600;width:min(480px,92%);background:rgba(20,20,20,.92);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;align-items:center;justify-content:space-between;gap:12px">
+  <p style="font-size:.78rem;color:#ccc;margin:0">Cookies pour préférences et session compte.</p>
+  <div style="display:flex;gap:8px;flex-shrink:0">
+    <button type="button" id="cookieReject" style="padding:8px 12px;border-radius:999px;background:transparent;border:1px solid #444;color:#fff;font-size:.75rem">Refuser</button>
+    <button type="button" id="cookieAccept" style="padding:8px 12px;border-radius:999px;background:#fff;color:#000;font-weight:700;font-size:.75rem">OK</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/cookies.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/store.js"></script>
 <script src="js/nf-app.js"></script>
 </body>
 </html>
