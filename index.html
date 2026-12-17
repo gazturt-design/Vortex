@@ -9,96 +9,101 @@
 </head>
 <body>
 
-  <div class="platform-screen" id="platformScreen">
-    <div class="platform-logo">VORTEX</div>
-    <div class="platform-sub">Streaming</div>
-    <div class="platform-title">Choisis ta plateforme</div>
-    <div class="platform-desc">Interface adaptée à ton écran pour une expérience fluide.</div>
-    <div class="platform-grid">
-      <div class="platform-card" onclick="selectPlatform('mobile')">
-        <div class="platform-icon">📱</div>
-        <div class="platform-name">Mobile</div>
-      </div>
-      <div class="platform-card" onclick="selectPlatform('tablet')">
-        <div class="platform-icon">📛</div>
-        <div class="platform-name">Tablette</div>
-      </div>
-      <div class="platform-card" onclick="selectPlatform('pc')">
-        <div class="platform-icon">💻</div>
-        <div class="platform-name">PC</div>
-      </div>
-      <div class="platform-card" onclick="selectPlatform('tv')">
-        <div class="platform-icon">📺</div>
-        <div class="platform-name">TV</div>
+<div class="platform-screen" id="platformScreen">
+  <div class="platform-logo">VORTEX</div>
+  <div class="platform-sub">Sélectionnez votre plateforme</div>
+  <div class="platform-title">Sur quel appareil êtes-vous ?</div>
+  <div class="platform-desc">Nous adapterons l'expérience pour un rendu optimal.</div>
+  <div class="platform-grid">
+    <div class="platform-card" data-platform="android" onclick="selectPlatform('android')">
+      <div class="platform-icon">🤖</div><div class="platform-name">Android</div>
+      <div class="platform-tag" id="detect-android" style="display:none;">Détecté</div>
+    </div>
+    <div class="platform-card" data-platform="ios" onclick="selectPlatform('ios')">
+      <div class="platform-icon">🍎</div><div class="platform-name">iPhone / iPad</div>
+      <div class="platform-tag" id="detect-ios" style="display:none;">Détecté</div>
+    </div>
+    <div class="platform-card" data-platform="tv" onclick="selectPlatform('tv')">
+      <div class="platform-icon">📺</div><div class="platform-name">TV / Smart TV</div>
+      <div class="platform-tag" id="detect-tv" style="display:none;">Détecté</div>
+    </div>
+    <div class="platform-card" data-platform="desktop" onclick="selectPlatform('desktop')">
+      <div class="platform-icon">💻</div><div class="platform-name">Ordinateur</div>
+      <div class="platform-tag" id="detect-desktop" style="display:none;">Détecté</div>
+    </div>
+  </div>
+</div>
+
+<div class="nf-app" id="nfApp">
+  <div class="loading-container" id="loadingContainer">
+    <div class="loading-info">
+      <span class="loading-text" id="loadingText">Chargement du catalogue...</span>
+      <span class="loading-percent" id="loadingPercent">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="nf-header">
+    <div class="nf-logo">VORTEX</div>
+    <div class="nf-right">
+      <button class="nf-icon-btn" onclick="playRandom()" title="Aléatoire">🎲</button>
+      <button class="nf-icon-btn" onclick="openSearch()" title="Rechercher">🔍</button>
+      <div class="nf-avatar">V</div>
+    </div>
+  </div>
+
+  <div class="nf-hero">
+    <div class="nf-hero-content">
+      <div class="nf-hero-badge">N SERIES</div>
+      <h1>The Boys</h1>
+      <p>Dans un monde où les super-héros sont traités comme des stars, une équipe de justiciers décide de les éliminer.</p>
+      <div class="nf-buttons">
+        <button class="nf-btn nf-btn-play" onclick="play(76479, 'The Boys', 'tv', 1, 1)">▶ Lecture</button>
+        <button class="nf-btn nf-btn-info" onclick="openDetails(76479, 'tv')">ℹ Infos</button>
       </div>
     </div>
   </div>
 
-  <div class="nf-app" id="nfApp">
-    <div class="loading-container" id="loadingContainer">
-      <div class="loading-info">
-        <span class="loading-text" id="loadingText">Chargement...</span>
-        <span class="loading-percent" id="loadingPercent">0%</span>
-      </div>
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-    </div>
+  <div class="nf-rows" id="nfRows"></div>
+</div>
 
-    <header class="nf-header">
-      <div class="nf-logo" onclick="location.reload()">VORTEX</div>
-      <div class="nf-right">
-        <button class="nf-icon-btn" onclick="openSearch()" aria-label="Recherche">🔍</button>
-        <div class="nf-avatar" title="Profil">V</div>
-      </div>
-    </header>
-
-    <section class="nf-hero">
-      <div class="nf-hero-content">
-        <div class="nf-hero-badge">🔥 EN VEDETTE</div>
-        <h1>The Boys</h1>
-        <p>Dans un monde où les super-héros abusent de leurs pouvoirs, une équipe de justiciers décide de les éliminer.</p>
-        <div class="nf-buttons">
-          <button class="nf-btn nf-btn-play" onclick="play(76479,'The Boys','tv',1,1)">▶ Lecture</button>
-          <button class="nf-btn nf-btn-info" onclick="openDetails(76479,'tv')">ℹ Infos</button>
-        </div>
-      </div>
-    </section>
-
-    <div class="nf-rows" id="nfRows"></div>
+<div class="search-overlay" id="searchOverlay">
+  <div class="search-header">
+    <input class="search-input" id="searchInput" placeholder="Titres, genres..." oninput="doSearch(this.value)" />
+    <button class="search-close" onclick="closeSearch()">✕</button>
   </div>
+  <div class="search-results-grid" id="searchResults"></div>
+</div>
 
-  <div class="search-overlay" id="searchOverlay">
-    <div class="search-header">
-      <input class="search-input" id="searchInput" type="search" placeholder="Titres, genres..." oninput="doSearch(this.value)" />
-      <button class="search-close" onclick="closeSearch()">✕</button>
-    </div>
-    <div class="search-results-grid" id="searchResults"></div>
+<div class="details-modal" id="detailsModal">
+  <div class="dm-backdrop">
+    <img id="dmBackdropImg" alt="" />
+    <button class="dm-close" onclick="closeDetails()">✕</button>
   </div>
-
-  <div class="details-modal" id="detailsModal">
-    <div class="dm-backdrop"><img id="dmBackdropImg" alt="" /><button class="dm-close" onclick="closeDetails()">✕</button></div>
-    <div class="dm-content">
-      <h1 id="dmTitle">...</h1>
-      <div class="dm-meta" id="dmMeta"></div>
-      <p id="dmOverview"></p>
-      <div class="dm-actions">
-        <button class="nf-btn nf-btn-play" id="dmPlayBtn">▶ Lecture</button>
-        <button class="nf-btn nf-btn-info" id="dmFavBtn">♡ Ma Liste</button>
-      </div>
-      <div id="dmTvSection" style="display:none;margin-top:20px">
-        <div class="dm-seasons" id="dmSeasons"></div>
-        <div class="dm-episodes" id="dmEpisodes"></div>
-      </div>
-      <div id="dmSimilarSection" style="display:none;margin-top:24px">
-        <h3 id="dmSimilarTitle">Similaires</h3>
-        <div class="nf-cards" id="dmSimilar" style="padding:0"></div>
-      </div>
+  <div class="dm-content">
+    <h1 class="dm-title" id="dmTitle"></h1>
+    <div class="dm-meta" id="dmMeta"></div>
+    <p class="dm-overview" id="dmOverview"></p>
+    <div class="dm-actions">
+      <button class="dm-btn-play" id="dmPlayBtn">▶ Lecture</button>
+      <button class="dm-btn-fav" id="dmFavBtn" onclick="toggleCurrentFavorite()">♡ Ma Liste</button>
+    </div>
+    <div id="dmTvSection" style="display:none;">
+      <div class="dm-section-title">Épisodes</div>
+      <div class="dm-seasons" id="dmSeasons"></div>
+      <div class="dm-episodes" id="dmEpisodes"></div>
+    </div>
+    <div id="dmSimilarSection" style="display:none;">
+      <div class="dm-section-title" id="dmSimilarTitle">Similaires</div>
+      <div class="nf-cards" id="dmSimilar"></div>
     </div>
   </div>
+</div>
 
-  <div class="player-overlay" id="playerOverlay">
-    <div class="player-top">
-      <span id="playerTitle">Lecture</span>
-      <select class="player-source-select" id="playerSource" onchange="changeSource()">
+<div class="player-overlay" id="playerOverlay">
+  <div class="player-header">
+    <div class="player-title" id="playerTitle">Lecture...</div>
+    <select class="player-source-select" id="playerSource" onchange="changeSource()">
         <option value="peachify">Peachify</option>
         <option value="vidsrc_cc">VidSrc.cc</option>
         <option value="vidsrc_to">VidSrc.to</option>
@@ -111,19 +116,22 @@
         <option value="multiembed">MultiEmbed</option>
         <option value="nontongo">Nontongo</option>
         <option value="unlimplay">UnlimPlay</option>
-        <option value="xxiku">Xxiku (Anime)</option>
+        <option value="xxiku">Xxiku Anime</option>
         <option value="anime_autoembed">AutoEmbed Anime</option>
         <option value="anime_unlimplay">UnlimPlay Anime</option>
-      </select>
-      <button class="player-btn" onclick="toggleAdShield()" id="adShieldBtn" title="Pubs">🛡</button>
-      <button class="player-btn" onclick="closePlayer()">✕</button>
-    </div>
-    <div class="player-frame-wrap">
-      <iframe id="playerFrame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="no-referrer"></iframe>
-      <div class="ad-shield" id="adShield"></div>
+    </select>
+    <button class="player-btn" id="adShieldBtn" onclick="toggleAdShield()" title="Bloquer les pubs">🛡</button>
+    <button class="player-btn" onclick="toggleFullscreen()" title="Plein écran">⛶</button>
+    <button class="player-btn" onclick="closePlayer()" title="Fermer">✕</button>
+  </div>
+  <div style="position:relative; flex:1; display:flex; flex-direction:column;">
+    <iframe id="playerFrame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>
+    <div class="ad-shield" id="adShield">
+      <div class="ad-shield-note">Bouclier anti‑pub actif</div>
     </div>
   </div>
+</div>
 
-  <script src="js/nf-app.js"></script>
+<script src="js/nf-app.js"></script>
 </body>
 </html>
