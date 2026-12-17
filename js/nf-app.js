@@ -7,6 +7,111 @@ let favoriteIds = new Set(JSON.parse(localStorage.getItem('vortex_favs') || '[]'
 let watchHistory = JSON.parse(localStorage.getItem('vortex_history') || '[]');
 let currentDetailsItem = null;
 let currentIsAnime = false;
+let authMode = 'login';
+
+async function persistFavoritesToStore() {
+  if (typeof Store === 'undefined' || !Store._userId) return;
+  try {
+    const existing = Store._data.watchlist || [];
+    const byId = new Map(existing.map(x => [String(x.id || x), typeof x === 'object' ? x : { id: x }]));
+    for (const id of favoriteIds) {
+      if (!byId.has(String(id))) byId.set(String(id), { id, title: '', type: 'movie', poster: '', t: Date.now() });
+    }
+    for (const id of [...byId.keys()]) {
+      if (!favoriteIds.has(String(id))) byId.delete(String(id));
+    }
+    Store._data.watchlist = [...byId.values()];
+    await Store._upsert?.();
+  } catch (e) { console.warn(e); }
+}
+
+function openAccount() {
+  const u = Auth?._user;
+  if (u) {
+    if (confirm('Connecté: ' + (u.email || u.name) + '\n\nSe déconnecter ?')) {
+      Auth.logout?.().then(() => location.reload());
+    }
+    return;
+  }
+  const el = document.getElementById('authOverlay');
+  if (el) { el.style.display = 'flex'; authMode = 'login'; updateAuthForm(); }
+}
+
+function updateAuthForm() {
+  const name = document.getElementById('authName');
+  const sub = document.getElementById('authSubtitle');
+  const tog = document.getElementById('authToggleMode');
+  if (authMode === 'register') {
+    if (name) name.style.display = 'block';
+    if (sub) sub.textContent = 'Créer un compte';
+    if (tog) tog.textContent = 'Déjà un compte ? Connexion';
+  } else {
+    if (name) name.style.display = 'none';
+    if (sub) sub.textContent = 'Connexion';
+    if (tog) tog.textContent = 'Créer un compte';
+  }
+  const err = document.getElementById('authErr');
+  if (err) err.textContent = '';
+}
+
+function closeAuth() {
+  const el = document.getElementById('authOverlay');
+  if (el) el.style.display = 'none';
+}
+
+function wireAuthUI() {
+  document.getElementById('authToggleMode')?.addEventListener('click', () => {
+    authMode = authMode === 'login' ? 'register' : 'login';
+    updateAuthForm();
+  });
+  document.getElementById('authCloseBtn')?.addEventListener('click', closeAuth);
+  document.getElementById('authLoginForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('authEmail').value.trim();
+    const pass = document.getElementById('authPass').value;
+    const name = document.getElementById('authName').value.trim();
+    const err = document.getElementById('authErr');
+    err.textContent = '…';
+    try {
+      if (!Auth?.configured?.()) throw new Error('Auth non configurée');
+      let res;
+      if (authMode === 'register') {
+        res = await Auth.register(email, pass, name || email.split('@')[0]);
+      } else {
+        res = await Auth.login(email, pass);
+      }
+      if (!res?.ok) throw new Error(res?.error || 'Erreur');
+      if (res.needsConfirm) {
+        err.textContent = res.message || 'Vérifie ton e-mail';
+        return;
+      }
+      const user = res.user || Auth._user;
+      if (user) {
+        Cookie.set?.('vx_uid', user.id, 30);
+        document.getElementById('nfAvatar').textContent = (user.name || user.email || 'V')[0].toUpperCase();
+        await Store.init?.(user);
+        const remoteIds = (Store._data.watchlist || []).map(x => String(x.id || x));
+        favoriteIds = new Set([...favoriteIds, ...remoteIds]);
+        Store._data.watchlist = [...favoriteIds].map(id => ({ id, title: '', type: 'movie', poster: '', t: Date.now() }));
+        await Store._upsert?.();
+        localStorage.setItem('vortex_favs', JSON.stringify([...favoriteIds]));
+        renderFavoritesRow?.();
+        closeAuth();
+      }
+      err.textContent = '';
+    } catch (ex) {
+      err.textContent = ex.message || 'Erreur';
+    }
+  });
+  document.getElementById('cookieAccept')?.addEventListener('click', () => {
+    Cookie.accept?.();
+    document.getElementById('cookieBar').style.display = 'none';
+  });
+  document.getElementById('cookieReject')?.addEventListener('click', () => {
+    Cookie.reject?.();
+    document.getElementById('cookieBar').style.display = 'none';
+  });
+}
 
 function proxyEmbed(url) {
   if (!USE_PROXY || !url) return url;
@@ -122,6 +227,8 @@ function loadFavorites() {
 }
 function saveFavorites() {
   localStorage.setItem('vortex_favs', JSON.stringify([...favoriteIds]));
+  if (Cookie?.consent?.() !== '0') Cookie.set?.('vx_favs', JSON.stringify([...favoriteIds]), 30);
+  persistFavoritesToStore();
 }
 function loadHistory() {
   watchHistory = JSON.parse(localStorage.getItem('vortex_history') || '[]');
@@ -365,24 +472,6 @@ async function openDetails(id, type) {
     });
     if (seasons[0]) loadEpisodes(id, seasons[0].season_number);
   }
-  const similar = await tmdbFetch(`/${type}/${id}/recommendations`);
-  if (similar?.results) {
-    const valid = similar.results.filter(m => m.poster_path).slice(0, 15);
-    if (valid.length) {
-      document.getElementById('dmSimilarSection').style.display = 'block';
-      document.getElementById('dmSimilarTitle').textContent = type === 'tv' ? 'Séries similaires' : 'Films similaires';
-      const cont = document.getElementById('dmSimilar');
-      cont.innerHTML = '';
-      valid.forEach(m => {
-        const card = document.createElement('div');
-        card.className = 'nf-card';
-        card.style.width = '100px';
-        card.innerHTML = `<img src="${IMG + m.poster_path}" alt="" loading="lazy"><div class="nf-card-overlay"><div class="nf-card-title">${m.title || m.name}</div></div>`;
-        card.onclick = (e) => { e.stopPropagation(); openDetails(m.id, type); };
-        cont.appendChild(card);
-      });
-    }
-  }
 }
 
 async function loadEpisodes(id, seasonNum) {
@@ -441,6 +530,7 @@ function playRandom() {
 
 function selectPlatform(p) {
   localStorage.setItem('vortex_platform', p);
+  Cookie?.remember?.('platform', p);
   document.getElementById('platformScreen').classList.add('hide');
   setTimeout(() => {
     document.getElementById('platformScreen').style.display = 'none';
@@ -451,8 +541,27 @@ function selectPlatform(p) {
 }
 
 async function startApp() {
+  wireAuthUI();
   loadFavorites();
   loadHistory();
+  if (typeof Cookie !== 'undefined' && !Cookie.consent()) {
+    const bar = document.getElementById('cookieBar');
+    if (bar) bar.style.display = 'flex';
+  }
+  try {
+    if (typeof Auth !== 'undefined' && Auth.configured?.()) {
+      const user = await Auth.init();
+      if (user) {
+        document.getElementById('nfAvatar').textContent = (user.name || user.email || 'V')[0].toUpperCase();
+        await Store.init?.(user);
+        const remote = (Store._data.watchlist || []).map(x => String(x.id || x));
+        if (remote.length) {
+          favoriteIds = new Set([...favoriteIds, ...remote]);
+          localStorage.setItem('vortex_favs', JSON.stringify([...favoriteIds]));
+        }
+      }
+    }
+  } catch (e) { console.warn('auth', e); }
   await buildMassiveCatalog();
   updateAdShield();
 }
@@ -466,5 +575,5 @@ if (saved) {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closePlayer(); closeDetails(); closeSearch(); }
+  if (e.key === 'Escape') { closePlayer(); closeDetails(); closeSearch(); closeAuth(); }
 });
