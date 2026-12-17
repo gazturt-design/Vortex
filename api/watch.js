@@ -2,6 +2,7 @@
 const ALLOW = [
   "peachify.top", "www.peachify.top",
   "vidsrc.cc", "vidsrc.me", "vidsrc.to", "vidsrc.xyz", "vidsrc.pro", "vidsrc.net", "www.vidsrc.me",
+  "vidsrc.pm", "vidsrc.rip", "vidsrc.nl",
   "www.2embed.cc", "2embed.cc", "2embed.org", "www.2embed.skin", "2embed.skin",
   "autoembed.co", "www.autoembed.co",
   "embed.su", "vidlink.pro", "multiembed.mov",
@@ -11,6 +12,7 @@ const ALLOW = [
   "moviesapi.club", "player.vidplus.to", "vidplus.to",
   "sendvid.com", "embedwish.com", "streamwish.to",
   "filemoon.sx", "voe.sx", "rabbitstream.net", "megacloud.tv",
+  "hexawatch.cc", "www.primewire.tf", "primewire.tf", "vidjoy.pro",
 ];
 
 const AD_HOST_RE = /googlesyndication|doubleclick|googletag|googleadservices|adservice|propeller|popads|popcash|adsterra|exoclick|adnxs|amazon-adsystem|taboola|outbrain|mgid|pagead|ads\./i;
