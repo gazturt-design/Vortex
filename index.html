@@ -137,9 +137,9 @@
     <div style="color:#e50914;font-weight:900;font-size:1.4rem;margin-bottom:8px">VORTEX</div>
     <p id="authSubtitle" style="color:#999;font-size:.85rem;margin-bottom:16px">Connexion</p>
     <form id="authLoginForm">
-      <input id="authEmail" type="email" required placeholder="E-mail" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff"/>
-      <input id="authPass" type="password" required placeholder="Mot de passe" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff"/>
-      <input id="authName" type="text" placeholder="Prénom (inscription)" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff;display:none"/>
+      <input id="authUser" type="text" required placeholder="Nom d'utilisateur" autocomplete="username" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff"/>
+      <input id="authPass" type="password" required placeholder="Mot de passe" autocomplete="current-password" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff"/>
+      <input id="authName" type="text" placeholder="Nom affiché (inscription)" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff;display:none"/>
       <p id="authErr" style="color:#ff9f0a;font-size:.8rem;min-height:1.2em"></p>
       <button type="submit" style="width:100%;padding:12px;border-radius:6px;background:#e50914;color:#fff;font-weight:700;margin-top:6px">Continuer</button>
     </form>
