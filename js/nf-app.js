@@ -8,6 +8,33 @@ let watchHistory = JSON.parse(localStorage.getItem('vortex_history') || '[]');
 let currentDetailsItem = null;
 let currentIsAnime = false;
 let authMode = 'login';
+let proxyMode = 'fetch';
+let _sourceTimer = null;
+let _sourceIdx = 0;
+
+const SOURCE_ORDER = ['vidsrc_to','vidsrc_me','2embed','autoembed','vidlink','nontongo','vidsrc_cc','multiembed','peachify'];
+
+function cycleProxyMode() { proxyMode = proxyMode === 'fetch' ? 'shell' : 'fetch'; return proxyMode; }
+function proxyEmbed(url) {
+  if (!USE_PROXY || !url) return url;
+  return '/api/watch?u=' + encodeURIComponent(url) + '&mode=' + (proxyMode || 'fetch');
+}
+
+function getPlayerUrl(source, id, type = 'movie', season = 1, ep = 1) {
+  const urls = {
+    vidsrc_to:  { movie: `https://vidsrc.to/embed/movie/${id}`, tv: `https://vidsrc.to/embed/tv/${id}/${season}/${ep}` },
+    vidsrc_me:  { movie: `https://vidsrc.me/embed/movie?tmdb=${id}`, tv: `https://vidsrc.me/embed/tv?tmdb=${id}&season=${season}&episode=${ep}` },
+    '2embed':   { movie: `https://www.2embed.cc/embed/${id}`, tv: `https://www.2embed.cc/embedtv/${id}&s=${season}&e=${ep}` },
+    autoembed:  { movie: `https://autoembed.co/movie/tmdb/${id}`, tv: `https://autoembed.co/tv/tmdb/${id}-${season}-${ep}` },
+    vidlink:    { movie: `https://vidlink.pro/movie/${id}`, tv: `https://vidlink.pro/tv/${id}/${season}/${ep}` },
+    nontongo:   { movie: `https://nontongo.win/embed/movie/${id}`, tv: `https://nontongo.win/embed/tv/${id}/${season}/${ep}` },
+    vidsrc_cc:  { movie: `https://vidsrc.cc/v2/embed/movie/${id}`, tv: `https://vidsrc.cc/v2/embed/tv/${id}/${season}/${ep}` },
+    multiembed: { movie: `https://multiembed.mov/?video_id=${id}&tmdb=1`, tv: `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${season}&e=${ep}` },
+    peachify:   { movie: `https://peachify.top/embed/movie/${id}`, tv: `https://peachify.top/embed/tv/${id}/${season}/${ep}` },
+  };
+  const entry = urls[source] || urls.vidsrc_to;
+  return type === 'tv' ? entry.tv : entry.movie;
+}
 
 async function persistFavoritesToStore() {
   if (typeof Store === 'undefined' || !Store._userId) return;
@@ -75,16 +102,10 @@ function wireAuthUI() {
     try {
       if (!Auth?.configured?.()) throw new Error('Auth non configurée');
       let res;
-      if (authMode === 'register') {
-        res = await Auth.register(email, pass, name || email.split('@')[0]);
-      } else {
-        res = await Auth.login(email, pass);
-      }
+      if (authMode === 'register') res = await Auth.register(email, pass, name || email.split('@')[0]);
+      else res = await Auth.login(email, pass);
       if (!res?.ok) throw new Error(res?.error || 'Erreur');
-      if (res.needsConfirm) {
-        err.textContent = res.message || 'Vérifie ton e-mail';
-        return;
-      }
+      if (res.needsConfirm) { err.textContent = res.message || 'Vérifie ton e-mail'; return; }
       const user = res.user || Auth._user;
       if (user) {
         Cookie.set?.('vx_uid', user.id, 30);
@@ -99,9 +120,7 @@ function wireAuthUI() {
         closeAuth();
       }
       err.textContent = '';
-    } catch (ex) {
-      err.textContent = ex.message || 'Erreur';
-    }
+    } catch (ex) { err.textContent = ex.message || 'Erreur'; }
   });
   document.getElementById('cookieAccept')?.addEventListener('click', () => {
     Cookie.accept?.();
@@ -113,55 +132,57 @@ function wireAuthUI() {
   });
 }
 
-function proxyEmbed(url) {
-  if (!USE_PROXY || !url) return url;
-  return '/api/watch?u=' + encodeURIComponent(url);
-}
-
 const IMG = 'https://image.tmdb.org/t/p/w500';
 const IMG_BIG = 'https://image.tmdb.org/t/p/original';
 
-function getPlayerUrl(source, id, type = 'movie', season = 1, ep = 1) {
-  const urls = {
-    peachify:   { movie: `https://peachify.top/embed/movie/${id}`, tv: `https://peachify.top/embed/tv/${id}/${season}/${ep}` },
-    vidsrc_cc:  { movie: `https://vidsrc.cc/v2/embed/movie/${id}`, tv: `https://vidsrc.cc/v2/embed/tv/${id}/${season}/${ep}` },
-    vidsrc_to:  { movie: `https://vidsrc.to/embed/movie/${id}`, tv: `https://vidsrc.to/embed/tv/${id}/${season}/${ep}` },
-    vidsrc_xyz: { movie: `https://vidsrc.xyz/embed/movie/${id}`, tv: `https://vidsrc.xyz/embed/tv/${id}/${season}/${ep}` },
-    '2embed':   { movie: `https://www.2embed.cc/embed/${id}`, tv: `https://www.2embed.cc/embedtv/${id}&s=${season}&e=${ep}` },
-    autoembed:  { movie: `https://autoembed.co/movie/tmdb/${id}`, tv: `https://autoembed.co/tv/tmdb/${id}-${season}-${ep}` },
-    vidsrc_me:  { movie: `https://vidsrc.me/embed/movie?tmdb=${id}`, tv: `https://vidsrc.me/embed/tv?tmdb=${id}&season=${season}&episode=${ep}` },
-    embedsu:    { movie: `https://embed.su/embed/movie/${id}`, tv: `https://embed.su/embed/tv/${id}/${season}/${ep}` },
-    vidlink:    { movie: `https://vidlink.pro/movie/${id}`, tv: `https://vidlink.pro/tv/${id}/${season}/${ep}` },
-    multiembed: { movie: `https://multiembed.mov/?video_id=${id}&tmdb=1`, tv: `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${season}&e=${ep}` },
-    nontongo:   { movie: `https://nontongo.win/embed/movie/${id}`, tv: `https://nontongo.win/embed/tv/${id}/${season}/${ep}` },
-    unlimplay:  { movie: `https://unlimplay.com/f/embed/movie/${id}`, tv: `https://unlimplay.com/f/embed/tv/${id}/${season}/${ep}` },
-    xxiku:      { movie: `https://player.xxiku.com/embed/movie/${id}`, tv: `https://player.xxiku.com/embed/tv/${id}/${season}/${ep}` },
-    anime_autoembed: { movie: `https://autoembed.co/movie/tmdb/${id}`, tv: `https://autoembed.co/tv/tmdb/${id}-${season}-${ep}?autoplay=1` },
-    anime_unlimplay: { movie: `https://unlimplay.com/f/embed/movie/${id}`, tv: `https://unlimplay.com/f/embed/tv/${id}/${season}/${ep}` }
-  };
-  const entry = urls[source] || urls.peachify;
-  return type === 'tv' ? entry.tv : entry.movie;
-}
-
 function play(id, title, type = 'movie', season = 1, ep = 1, poster = '') {
   currentPlayer = { id, title, type, season, ep, poster };
-  const source = document.getElementById('playerSource').value;
-  document.getElementById('playerTitle').textContent = title + (type === 'tv' ? ` · S${season}E${ep}` : '');
-  document.getElementById('playerFrame').src = proxyEmbed(getPlayerUrl(source, id, type, season, ep));
+  clearTimeout(_sourceTimer);
+  const sel = document.getElementById('playerSource');
+  if (sel) {
+    const i = SOURCE_ORDER.indexOf(sel.value);
+    _sourceIdx = i >= 0 ? i : 0;
+    sel.value = SOURCE_ORDER[_sourceIdx];
+  }
+  loadCurrentSource();
   document.getElementById('playerOverlay').classList.add('active');
   document.body.style.overflow = 'hidden';
   addToHistory({ id, title, media_type: type, poster_path: poster, progress: 15, season, episode: ep });
   updateAdShield();
 }
 
+function loadCurrentSource() {
+  if (!currentPlayer) return;
+  clearTimeout(_sourceTimer);
+  const { id, title, type, season, ep } = currentPlayer;
+  const sel = document.getElementById('playerSource');
+  const source = SOURCE_ORDER[_sourceIdx] || 'vidsrc_to';
+  if (sel) sel.value = source;
+  document.getElementById('playerTitle').textContent =
+    title + (type === 'tv' ? ` · S${season}E${ep}` : '') + ` · ${source}/${proxyMode || 'fetch'}`;
+  document.getElementById('playerFrame').src = proxyEmbed(getPlayerUrl(source, id, type, season, ep));
+  _sourceTimer = setTimeout(() => { tryNextSource(); }, 9000);
+}
+
+function tryNextSource() {
+  if (!currentPlayer) return;
+  _sourceIdx = (_sourceIdx + 1) % SOURCE_ORDER.length;
+  if (_sourceIdx === 0) cycleProxyMode?.();
+  loadCurrentSource();
+}
+
 function changeSource() {
   if (!currentPlayer) return;
-  const source = document.getElementById('playerSource').value;
-  const { id, type, season, ep } = currentPlayer;
-  document.getElementById('playerFrame').src = proxyEmbed(getPlayerUrl(source, id, type, season, ep));
+  const sel = document.getElementById('playerSource');
+  const source = sel ? sel.value : 'vidsrc_to';
+  const i = SOURCE_ORDER.indexOf(source);
+  _sourceIdx = i >= 0 ? i : 0;
+  cycleProxyMode?.();
+  loadCurrentSource();
 }
 
 function closePlayer() {
+  clearTimeout(_sourceTimer);
   document.getElementById('playerOverlay').classList.remove('active');
   document.getElementById('playerFrame').src = '';
   document.body.style.overflow = '';
@@ -349,7 +370,7 @@ async function buildMassiveCatalog() {
     });
   });
   renderAllRows();
-  updateProgress(40, 100, 'Catalogues élargis...');
+  updateProgress(40, 100, 'Catalogues...');
   const genresMovie = [28, 12, 16, 35, 80, 18, 878, 10749, 53];
   const genresTV = [10759, 16, 35, 80, 18, 9648, 10765];
   const decades = [
@@ -440,15 +461,14 @@ async function openDetails(id, type) {
   currentIsAnime = isAnime;
   currentDetailsItem = { id: data.id, type, title, poster_path: data.poster_path, overview: data.overview, media_type: type };
   const sourceSelect = document.getElementById('playerSource');
-  if (sourceSelect) sourceSelect.value = isAnime ? 'xxiku' : 'peachify';
+  if (sourceSelect) sourceSelect.value = 'vidsrc_to';
   document.getElementById('dmTitle').textContent = title;
   document.getElementById('dmOverview').textContent = data.overview || 'Aucun synopsis.';
   document.getElementById('dmBackdropImg').src = data.backdrop_path ? IMG_BIG + data.backdrop_path : '';
   document.getElementById('dmMeta').innerHTML = `
     <span>⭐ ${data.vote_average ? data.vote_average.toFixed(1) : 'N/A'}/10</span>
     <span>${(data.release_date || data.first_air_date || '').split('-')[0]}</span>
-    ${type === 'tv' ? `<span>📺 ${data.number_of_seasons} saison(s)</span>` : '<span>🎬 Film</span>'}
-    ${isAnime ? '<span>🎌 Anime</span>' : ''}`;
+    ${type === 'tv' ? `<span>📺 ${data.number_of_seasons} saison(s)</span>` : '<span>🎬 Film</span>'}`;
   const favBtn = document.getElementById('dmFavBtn');
   favBtn.classList.toggle('active', favoriteIds.has(String(data.id)));
   favBtn.textContent = favoriteIds.has(String(data.id)) ? '❤ Ma Liste' : '♡ Ma Liste';
