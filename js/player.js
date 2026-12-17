@@ -1,29 +1,33 @@
 const Player = {
   sources: {
     movie: [
+      (id) => `https://vidsrc.xyz/embed/movie/${id}`,
       (id) => `https://vidsrc.me/embed/movie/${id}`,
       (id) => `https://vidsrc.to/embed/movie/${id}`,
-      (id) => `https://vidsrc.xyz/embed/movie/${id}`,
+      (id) => `https://vidsrc.cc/v2/embed/movie/${id}`,
       (id) => `https://www.2embed.cc/embed/${id}`,
       (id) => `https://multiembed.mov/?video_id=${id}&tmdb=1`,
       (id) => `https://embed.su/embed/movie/${id}`,
       (id) => `https://vidlink.pro/movie/${id}`,
       (id) => `https://moviesapi.club/movie/${id}`,
+      (id) => `https://nontongo.win/embed/movie/${id}`,
     ],
     tv: [
+      (id, s, e) => `https://vidsrc.xyz/embed/tv/${id}/${s}/${e}`,
       (id, s, e) => `https://vidsrc.me/embed/tv/${id}/${s}/${e}`,
       (id, s, e) => `https://vidsrc.to/embed/tv/${id}/${s}/${e}`,
-      (id, s, e) => `https://vidsrc.xyz/embed/tv/${id}/${s}-${e}`,
+      (id, s, e) => `https://vidsrc.cc/v2/embed/tv/${id}/${s}/${e}`,
       (id, s, e) => `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`,
       (id, s, e) => `https://embed.su/embed/tv/${id}/${s}/${e}`,
       (id, s, e) => `https://vidlink.pro/tv/${id}/${s}/${e}`,
       (id, s, e) => `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${s}&e=${e}`,
+      (id, s, e) => `https://nontongo.win/embed/tv/${id}/${s}/${e}`,
     ],
     anime: [
       (anilistId, ep) => `https://vidsrc.me/embed/anime/${anilistId}/${ep}`,
       (anilistId, ep) => `https://vidsrc.me/embed/anime/${anilistId}/${ep}/1`,
-      (anilistId, ep) => `https://player.vidplus.to/embed/anime/${anilistId}/${ep}`,
       (anilistId, ep) => `https://vidsrc.to/embed/anime/${anilistId}/${ep}`,
+      (anilistId, ep) => `https://player.vidplus.to/embed/anime/${anilistId}/${ep}`,
     ],
   },
   index: 0,
@@ -31,6 +35,13 @@ const Player = {
   args: [],
   meta: null,
   frame: null,
+  _timer: null,
+  useProxy: true,
+
+  wrap(url) {
+    if (!this.useProxy) return url;
+    return `/api/watch?u=${encodeURIComponent(url)}`;
+  },
 
   open({ id, title, type = "movie", season = 1, episode = 1, anilist, poster }) {
     const overlay = document.getElementById("playerOverlay");
@@ -70,19 +81,35 @@ const Player = {
   },
 
   load() {
+    clearTimeout(this._timer);
     const list = this.sources[this.kind] || this.sources.movie;
     if (this.index >= list.length) this.index = 0;
     const fn = list[this.index];
-    const src = fn(...this.args);
+    const upstream = fn(...this.args);
+    const src = this.wrap(upstream);
     const frame = this.frame;
     const status = document.getElementById("playerStatus");
     const label = document.getElementById("sourceLabel");
-    if (label) label.textContent = `Source ${this.index + 1}/${list.length}`;
+    if (label) {
+      label.textContent = `Source ${this.index + 1}/${list.length}${this.useProxy ? " · proxy" : ""}`;
+    }
     status.textContent = "Chargement…";
     status.classList.remove("hidden");
+
     frame.onload = () => {
-      setTimeout(() => status.classList.add("hidden"), 600);
+      setTimeout(() => status.classList.add("hidden"), 700);
     };
+    frame.onerror = () => {
+      status.textContent = "Source bloquée — suivante…";
+      this._timer = setTimeout(() => this.next(), 900);
+    };
+    this._timer = setTimeout(() => {
+      if (!status.classList.contains("hidden")) {
+        status.textContent = "Timeout — source suivante…";
+        this.next();
+      }
+    }, 14000);
+
     frame.src = src;
     if (this.meta) {
       Store.setProgress?.({
@@ -95,12 +122,15 @@ const Player = {
   },
 
   next() {
+    clearTimeout(this._timer);
     const list = this.sources[this.kind] || this.sources.movie;
     this.index = (this.index + 1) % list.length;
+    if (this.index === 0) this.useProxy = !this.useProxy;
     this.load();
   },
 
   reload() {
+    clearTimeout(this._timer);
     this.load();
   },
 
@@ -112,7 +142,12 @@ const Player = {
     const meta = item ? seriesMeta(item) : { episodes: 24, seasons: 3 };
     if (ep > meta.episodes) {
       if (season < meta.seasons) {
-        this.open({ ...this.meta, season: season + 1, episode: 1, title: `${this.meta.title.split("·")[0].trim()} · S${season + 1}E1` });
+        this.open({
+          ...this.meta,
+          season: season + 1,
+          episode: 1,
+          title: `${this.meta.title.split("·")[0].trim()} · S${season + 1}E1`,
+        });
       }
       return;
     }
@@ -124,19 +159,12 @@ const Player = {
     const frame = this.frame;
     if (!frame) return;
     try {
-      if (document.pictureInPictureElement) {
-        document.exitPictureInPicture?.();
-      } else if (frame.requestPictureInPicture) {
-        frame.requestPictureInPicture();
-      } else {
-        window.open(frame.src, "vortex_pip", "width=960,height=540");
-      }
-    } catch {
       window.open(frame.src, "vortex_pip", "width=960,height=540");
-    }
+    } catch {}
   },
 
   close() {
+    clearTimeout(this._timer);
     const overlay = document.getElementById("playerOverlay");
     const frame = document.getElementById("playerFrame");
     if (frame) frame.src = "";
