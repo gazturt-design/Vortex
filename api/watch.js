@@ -1,7 +1,7 @@
 /**
- * Serveur embed same-origin (Vercel serverless)
- * ?u=<url>  → page coquille iframe (défaut)
- * ?u=<url>&mode=fetch → HTML upstream réécrit via /api/stream
+ * Embed gateway Edutice/CDI
+ * mode=fetch (défaut) : HTML upstream + assets via /api/stream
+ * mode=shell : iframe directe (fallback)
  */
 const ALLOW = [
   "peachify.top", "www.peachify.top",
@@ -32,7 +32,7 @@ export default async function handler(req, res) {
 
   try {
     const raw = String(req.query.u || "");
-    const mode = String(req.query.mode || "shell");
+    const mode = String(req.query.mode || "fetch");
     if (!raw) return res.status(400).send("missing u");
 
     let url;
@@ -51,16 +51,30 @@ export default async function handler(req, res) {
       });
       let html = await upstream.text();
       const base = url.toString();
-      html = html.replace(/(src|href)=["']([^"']+)["']/gi, (m, attr, val) => {
-        if (!val || val.startsWith("data:") || val.startsWith("javascript:") || val.startsWith("#")) return m;
-        const abs = absUrl(base, val);
+
+      html = html.replace(
+        /(src|href|action)=["']([^"']+)["']/gi,
+        (m, attr, val) => {
+          if (!val || val.startsWith("data:") || val.startsWith("javascript:") || val.startsWith("#") || val.startsWith("blob:")) return m;
+          const abs = absUrl(base, val);
+          try {
+            return `${attr}="/api/stream?u=${encodeURIComponent(abs)}"`;
+          } catch { return m; }
+        }
+      );
+      html = html.replace(/https?:\/\/[a-zA-Z0-9._\-\/?:&=%]+/g, (u) => {
         try {
-          const u = new URL(abs);
-          return `${attr}="/api/stream?u=${encodeURIComponent(abs)}"`;
-        } catch { return m; }
+          const parsed = new URL(u);
+          if (parsed.hostname === url.hostname || hostOk(parsed.hostname)) {
+            return `/api/stream?u=${encodeURIComponent(u)}`;
+          }
+        } catch {}
+        return u;
       });
+
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=30");
+      res.setHeader("Cache-Control", "public, max-age=20");
+      res.setHeader("X-Vortex-Mode", "fetch");
       return res.status(200).send(html);
     }
 
@@ -70,16 +84,15 @@ export default async function handler(req, res) {
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="referrer" content="no-referrer"/>
-<title>Vortex Player</title>
+<title>Vortex</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
 </head><body>
 <iframe src="${src}" allowfullscreen
-  allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write"
+  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
   referrerpolicy="no-referrer"></iframe>
 </body></html>`;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Cache-Control", "public, max-age=60");
-    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("X-Vortex-Mode", "shell");
     return res.status(200).send(html);
   } catch (e) {
     return res.status(500).send(e.message || "error");
