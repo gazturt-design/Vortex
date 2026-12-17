@@ -1,0 +1,112 @@
+/* Vortex NF styles - see repo css/nf.css full file on deploy from local */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+html, body {
+  height: 100dvh; width: 100vw; overflow: hidden;
+  background: #000; color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  position: fixed; inset: 0;
+}
+button { font-family: inherit; border: none; cursor: pointer; }
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.platform-screen {
+  position: fixed; inset: 0; z-index: 10000;
+  background: radial-gradient(ellipse at center, #1a0008 0%, #000 70%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 30px; text-align: center;
+  transition: opacity 0.7s var(--ease-out-expo), transform 0.7s var(--ease-out-expo), filter 0.7s;
+}
+.platform-screen.hide { opacity: 0; transform: scale(1.15); filter: blur(20px); pointer-events: none; }
+.platform-logo { font-size: 3.5rem; font-weight: 900; color: #e50914; letter-spacing: -2px; margin-bottom: 10px; text-shadow: 0 0 40px rgba(229,9,20,0.5); }
+.platform-sub { color: #888; font-size: 0.9rem; margin-bottom: 40px; letter-spacing: 2px; text-transform: uppercase; }
+.platform-title { color: #fff; font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; }
+.platform-desc { color: #666; font-size: 0.85rem; margin-bottom: 30px; max-width: 400px; line-height: 1.5; }
+.platform-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-width: 500px; width: 100%; }
+@media (min-width: 600px) { .platform-grid { grid-template-columns: repeat(4, 1fr); } }
+.platform-card {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px; padding: 24px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  cursor: pointer; transition: transform 0.4s var(--ease-out-back), background 0.3s, border-color 0.3s;
+}
+.platform-card:hover { background: rgba(229,9,20,0.15); border-color: #e50914; transform: translateY(-6px) scale(1.03); }
+.platform-icon { font-size: 2.5rem; }
+.platform-name { font-size: 0.85rem; font-weight: 700; }
+.nf-app { position: fixed; inset: 0; background: #000; overflow-y: scroll; -webkit-overflow-scrolling: touch; opacity: 0; transition: opacity 0.8s var(--ease-out-expo); }
+.nf-app.revealed { opacity: 1; }
+.nf-app::-webkit-scrollbar { display: none; }
+.loading-container { position: fixed; top: 0; left: 0; right: 0; padding: 70px 16px 20px; z-index: 60; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0.95), transparent); transition: opacity 0.6s; }
+.loading-container.hide { opacity: 0; }
+.progress-track { width: 100%; height: 3px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: #e50914; transition: width 0.5s var(--ease-out-expo); }
+.nf-header { position: absolute; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 56px; background: linear-gradient(to bottom, rgba(0,0,0,0.95), transparent); }
+.nf-logo { color: #e50914; font-size: 1.6rem; font-weight: 900; }
+.nf-right { display: flex; align-items: center; gap: 14px; }
+.nf-icon-btn { background: none; color: #fff; font-size: 1.2rem; padding: 6px; min-width: 44px; min-height: 44px; }
+.nf-avatar { width: 30px; height: 30px; border-radius: 4px; background: #e50914; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.75rem; }
+.nf-hero { position: relative; height: 65vh; width: 100%; display: flex; align-items: flex-end; padding: 0 16px 40px; overflow: hidden; }
+.nf-hero::before { content: ''; position: absolute; inset: -5%; background: url('https://image.tmdb.org/t/p/original/mY7SeH4HFFxW1hiI6cWuwCRKptN.jpg') center 20% / cover; z-index: 0; animation: kenBurns 20s ease-in-out infinite alternate; }
+@keyframes kenBurns { to { transform: scale(1.15) translate(-2%, -2%); } }
+.nf-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgba(0,0,0,0.9), transparent 70%), linear-gradient(to top, #000, transparent 50%); z-index: 1; }
+.nf-hero-content { position: relative; z-index: 10; }
+.nf-hero h1 { font-size: 2.5rem; font-weight: 900; margin-bottom: 10px; }
+.nf-hero p { font-size: 0.9rem; margin-bottom: 16px; max-width: 90%; }
+.nf-buttons { display: flex; gap: 10px; }
+.nf-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 24px; border-radius: 4px; font-size: 0.95rem; font-weight: 700; min-height: 44px; }
+.nf-btn-play { background: #fff; color: #000; flex: 1; }
+.nf-btn-info { background: rgba(109,109,110,0.7); color: #fff; }
+.nf-rows { padding-bottom: 80px; margin-top: -30px; position: relative; z-index: 5; }
+.nf-row { margin-bottom: 26px; padding-left: 16px; }
+.nf-row-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; color: #e5e5e5; }
+.nf-cards { display: flex; gap: 8px; overflow-x: auto; padding-right: 16px; scrollbar-width: none; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+.nf-cards::-webkit-scrollbar { display: none; }
+.nf-card { flex-shrink: 0; width: 130px; aspect-ratio: 2/3; border-radius: 4px; overflow: hidden; position: relative; background: #1c1c1e; cursor: pointer; transition: transform 0.4s var(--ease-out-back); }
+.nf-card:hover { transform: translateY(-8px) scale(1.04); z-index: 10; }
+.nf-card img { width: 100%; height: 100%; object-fit: cover; }
+.nf-card-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.95), transparent 60%); display: flex; align-items: flex-end; padding: 8px; opacity: 0; transition: opacity 0.3s; }
+.nf-card:hover .nf-card-overlay { opacity: 1; }
+.nf-card-title { font-size: 0.75rem; font-weight: 700; }
+.nf-card-fav-btn { position: absolute; top: 6px; right: 6px; z-index: 6; width: 32px; height: 32px; border-radius: 50%; background: rgba(0,0,0,0.7); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+.nf-card-fav-btn.active { color: #e50914; border-color: #e50914; }
+.nf-card-wide { width: 200px; aspect-ratio: 16/9; }
+.nf-progress { position: absolute; bottom: 0; left: 0; height: 3px; background: #e50914; }
+.nf-card-top { display: flex; align-items: flex-end; width: 150px; flex-shrink: 0; }
+.nf-top-num { font-size: 7rem; font-weight: 900; line-height: 0.75; color: #000; -webkit-text-stroke: 3px #fff; margin-right: -20px; letter-spacing: -8px; }
+.nf-top-img { width: 100px; aspect-ratio: 2/3; border-radius: 4px; object-fit: cover; }
+.search-overlay { position: fixed; inset: 0; z-index: 7000; background: rgba(0,0,0,0.85); backdrop-filter: blur(20px); display: flex; flex-direction: column; padding: 20px 16px; opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+.search-overlay.active { opacity: 1; pointer-events: all; }
+.search-header { display: flex; gap: 12px; margin-bottom: 20px; }
+.search-input { flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); padding: 12px 16px; border-radius: 10px; color: #fff; font-size: 1rem; outline: none; min-height: 44px; }
+.search-close { background: none; color: #fff; font-size: 1.5rem; min-width: 44px; }
+.search-results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; overflow-y: auto; flex: 1; }
+.details-modal { position: fixed; inset: 0; background: #0b0b0b; z-index: 5000; display: flex; flex-direction: column; overflow-y: auto; opacity: 0; pointer-events: none; transform: translateY(100%); transition: opacity 0.5s, transform 0.6s var(--ease-out-expo); }
+.details-modal.active { opacity: 1; pointer-events: all; transform: translateY(0); }
+.dm-backdrop { position: relative; width: 100%; height: 40vh; }
+.dm-backdrop img { width: 100%; height: 100%; object-fit: cover; }
+.dm-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, #0b0b0b, transparent 60%); }
+.dm-close { position: absolute; top: 16px; right: 16px; z-index: 10; background: rgba(0,0,0,0.7); color: #fff; width: 44px; height: 44px; border-radius: 50%; }
+.dm-content { padding: 0 20px 60px; margin-top: -60px; position: relative; z-index: 2; }
+.dm-meta { display: flex; gap: 10px; flex-wrap: wrap; color: #aaa; font-size: 0.85rem; margin: 10px 0; }
+.dm-actions { display: flex; gap: 10px; margin: 16px 0; }
+.dm-btn-play { background: #fff; color: #000; padding: 12px 24px; border-radius: 4px; font-weight: 700; }
+.dm-btn-fav { background: rgba(109,109,110,0.7); color: #fff; padding: 12px 24px; border-radius: 4px; font-weight: 700; }
+.dm-section-title { font-weight: 700; margin: 16px 0 10px; }
+.dm-seasons { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.dm-season-btn { padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.08); color: #ccc; font-weight: 600; }
+.dm-season-btn.active { background: #fff; color: #000; }
+.dm-episode { display: flex; gap: 12px; padding: 12px; border-radius: 8px; background: rgba(255,255,255,0.04); margin-bottom: 8px; cursor: pointer; }
+.dm-ep-num { font-weight: 800; font-size: 1.2rem; min-width: 28px; }
+.player-overlay { position: fixed; inset: 0; z-index: 9000; background: #000; display: none; flex-direction: column; }
+.player-overlay.active { display: flex; }
+.player-header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #111; flex-wrap: wrap; }
+.player-title { flex: 1; font-weight: 700; font-size: 0.9rem; }
+.player-source-select { background: #222; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.72rem; max-width: 180px; min-height: 44px; }
+.player-btn { background: rgba(255,255,255,0.1); color: #fff; padding: 8px 12px; border-radius: 8px; min-height: 40px; }
+#playerFrame { flex: 1; width: 100%; border: 0; background: #000; }
+.ad-shield { display: none; }
+.ad-shield.enabled { display: block; position: absolute; pointer-events: none; }
+body.tv-mode .nf-card { width: 160px; }
