@@ -17,19 +17,15 @@
   <div class="platform-grid">
     <div class="platform-card" data-platform="android" onclick="selectPlatform('android')">
       <div class="platform-icon">🤖</div><div class="platform-name">Android</div>
-      <div class="platform-tag" id="detect-android" style="display:none;">Détecté</div>
     </div>
     <div class="platform-card" data-platform="ios" onclick="selectPlatform('ios')">
       <div class="platform-icon">🍎</div><div class="platform-name">iPhone / iPad</div>
-      <div class="platform-tag" id="detect-ios" style="display:none;">Détecté</div>
     </div>
     <div class="platform-card" data-platform="tv" onclick="selectPlatform('tv')">
       <div class="platform-icon">📺</div><div class="platform-name">TV / Smart TV</div>
-      <div class="platform-tag" id="detect-tv" style="display:none;">Détecté</div>
     </div>
     <div class="platform-card" data-platform="desktop" onclick="selectPlatform('desktop')">
       <div class="platform-icon">💻</div><div class="platform-name">Ordinateur</div>
-      <div class="platform-tag" id="detect-desktop" style="display:none;">Détecté</div>
     </div>
   </div>
 </div>
@@ -104,30 +100,34 @@
   <div class="player-header">
     <div class="player-title" id="playerTitle">Lecture...</div>
     <select class="player-source-select" id="playerSource" onchange="changeSource()">
-        <option value="peachify">Peachify</option>
+        <option value="vidsrc_to">VidSrc.to ★</option>
+        <option value="vidsrc_me">VidSrc.me ★</option>
+        <option value="2embed">2Embed ★</option>
+        <option value="autoembed">AutoEmbed ★</option>
+        <option value="vidlink">VidLink ★</option>
+        <option value="nontongo">Nontongo ★</option>
         <option value="vidsrc_cc">VidSrc.cc</option>
-        <option value="vidsrc_to">VidSrc.to</option>
-        <option value="vidsrc_xyz">VidSrc.xyz</option>
-        <option value="vidsrc_me">VidSrc.me</option>
-        <option value="2embed">2Embed</option>
-        <option value="autoembed">AutoEmbed</option>
-        <option value="embedsu">Embed.su</option>
-        <option value="vidlink">VidLink</option>
         <option value="multiembed">MultiEmbed</option>
-        <option value="nontongo">Nontongo</option>
-        <option value="unlimplay">UnlimPlay</option>
-        <option value="xxiku">Xxiku Anime</option>
-        <option value="anime_autoembed">AutoEmbed Anime</option>
-        <option value="anime_unlimplay">UnlimPlay Anime</option>
+        <option value="peachify">Peachify</option>
+        <option value="embedwish">EmbedWish</option>
+        <option value="filemoon">Filemoon</option>
     </select>
-    <button class="player-btn" id="adShieldBtn" onclick="toggleAdShield()" title="Bloquer les pubs">🛡</button>
+    <button class="player-btn" id="adShieldBtn" onclick="toggleAdShield()" title="Bouclier pub">🛡</button>
     <button class="player-btn" onclick="toggleFullscreen()" title="Plein écran">⛶</button>
     <button class="player-btn" onclick="closePlayer()" title="Fermer">✕</button>
   </div>
   <div style="position:relative; flex:1; display:flex; flex-direction:column;">
-    <iframe id="playerFrame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>
-    <div class="ad-shield" id="adShield">
-      <div class="ad-shield-note">Bouclier anti‑pub actif</div>
+    <iframe id="playerFrame"
+      allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-read; clipboard-write"
+      allowfullscreen
+      referrerpolicy="no-referrer"
+      loading="eager"></iframe>
+    <div class="ad-shield enabled" id="adShield">
+      <div class="ad-shield-layer ad-shield-top"></div>
+      <div class="ad-shield-layer ad-shield-bottom"></div>
+      <div class="ad-shield-layer ad-shield-left"></div>
+      <div class="ad-shield-layer ad-shield-right"></div>
+      <div class="ad-shield-note">Bouclier actif — clics pubs bloqués</div>
     </div>
   </div>
 </div>
