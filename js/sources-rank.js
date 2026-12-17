@@ -1,35 +1,21 @@
-/** Classement issu du test live 2026-12-17 — films, séries, anime */
+/** Classement lecteurs — 2026-12-17 */
 window.SOURCE_ORDER = [
-  "vidsrc_to",
-  "vidsrc_me",
-  "2embed",
-  "vidlink",
-  "nontongo",
-  "autoembed",
-  "filemoon",
-  "vidsrc_cc",
-  "multiembed",
-  "peachify",
-  "embedwish",
+  "vidsrc_to","vidsrc_me","2embed","vidlink","nontongo","autoembed",
+  "vidsrc_pm","vidsrc_rip","embedsu","vidsrc_nl",
+  "hexawatch","primewire","vidjoy","filemoon","vidsrc_net",
+  "vidsrc_cc","multiembed","peachify"
 ];
 window.RELIABLE_SOURCES = [
-  "vidsrc_to",
-  "vidsrc_me",
-  "2embed",
-  "vidlink",
-  "nontongo",
-  "autoembed",
+  "vidsrc_to","vidsrc_me","2embed","vidlink","nontongo","autoembed",
+  "vidsrc_pm","vidsrc_rip","embedsu","vidsrc_nl"
 ];
-// Override si nf-app a déjà déclaré
-if (typeof SOURCE_ORDER !== "undefined") {
-  try {
+try {
+  if (typeof SOURCE_ORDER !== "undefined") {
     SOURCE_ORDER.length = 0;
     SOURCE_ORDER.push.apply(SOURCE_ORDER, window.SOURCE_ORDER);
-  } catch (e) {}
-}
-if (typeof RELIABLE_SOURCES !== "undefined") {
-  try {
+  }
+  if (typeof RELIABLE_SOURCES !== "undefined") {
     RELIABLE_SOURCES.length = 0;
     RELIABLE_SOURCES.push.apply(RELIABLE_SOURCES, window.RELIABLE_SOURCES);
-  } catch (e) {}
-}
+  }
+} catch (e) {}
