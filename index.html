@@ -1,226 +1,129 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#050507" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
   <title>Vortex — Streaming</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/nf.css" />
 </head>
 <body>
-  <div id="authScreen" class="auth-screen hidden">
-    <div class="auth-card glass">
-      <div class="logo">VORTEX</div>
-      <h1>Bienvenue</h1>
-      <p class="sub">Films, séries, anime et mangas — une expérience fluide.</p>
-      <form id="loginForm">
-        <label>E-mail</label>
-        <input id="loginEmail" type="email" required autocomplete="email" placeholder="toi@email.com" />
-        <label>Mot de passe</label>
-        <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••" />
-        <p id="loginError" class="err"></p>
-        <button class="go" type="submit">Se connecter</button>
-        <p class="switch">Pas de compte ? <button type="button" id="showRegister">Créer un compte</button></p>
-      </form>
-      <form id="registerForm" class="hidden">
-        <label>Nom</label>
-        <input id="regName" required autocomplete="name" placeholder="Ton prénom" />
-        <label>E-mail</label>
-        <input id="regEmail" type="email" required autocomplete="email" placeholder="toi@email.com" />
-        <label>Mot de passe</label>
-        <input id="regPass" type="password" required autocomplete="new-password" placeholder="••••••••" />
-        <p id="regError" class="err"></p>
-        <button class="go" type="submit">Créer mon compte</button>
-        <p class="switch">Déjà inscrit ? <button type="button" id="showLogin">Connexion</button></p>
-      </form>
+
+  <div class="platform-screen" id="platformScreen">
+    <div class="platform-logo">VORTEX</div>
+    <div class="platform-sub">Streaming</div>
+    <div class="platform-title">Choisis ta plateforme</div>
+    <div class="platform-desc">Interface adaptée à ton écran pour une expérience fluide.</div>
+    <div class="platform-grid">
+      <div class="platform-card" onclick="selectPlatform('mobile')">
+        <div class="platform-icon">📱</div>
+        <div class="platform-name">Mobile</div>
+      </div>
+      <div class="platform-card" onclick="selectPlatform('tablet')">
+        <div class="platform-icon">📛</div>
+        <div class="platform-name">Tablette</div>
+      </div>
+      <div class="platform-card" onclick="selectPlatform('pc')">
+        <div class="platform-icon">💻</div>
+        <div class="platform-name">PC</div>
+      </div>
+      <div class="platform-card" onclick="selectPlatform('tv')">
+        <div class="platform-icon">📺</div>
+        <div class="platform-name">TV</div>
+      </div>
     </div>
   </div>
 
-  <div id="app" class="hidden">
-    <nav class="nav" id="navbar">
-      <div class="logo">VORTEX</div>
-      <ul class="nav-links">
-        <li><a href="#" data-nav="home" class="active">Accueil</a></li>
-        <li><a href="#series">Séries</a></li>
-        <li><a href="#films">Films</a></li>
-        <li><a href="#anime">Anime</a></li>
-        <li><a href="#manga">Mangas</a></li>
-      </ul>
-      <div class="nav-search">
-        <input id="searchInput" type="search" placeholder="Titres, genres…" autocomplete="off" />
+  <div class="nf-app" id="nfApp">
+    <div class="loading-container" id="loadingContainer">
+      <div class="loading-info">
+        <span class="loading-text" id="loadingText">Chargement...</span>
+        <span class="loading-percent" id="loadingPercent">0%</span>
       </div>
-      <div class="nav-actions">
-        <button class="avatar" id="avatarBtn" type="button">V</button>
-      </div>
-      <div id="profileMenu" class="menu glass hidden">
-        <p id="profileEmail">Session</p>
-        <div class="menu-section">Profils</div>
-        <div id="profilesBox"></div>
-        <button type="button" id="addProfileBtn" class="menu-link">+ Profil</button>
-        <div class="menu-section">Préférences</div>
-        <label class="menu-check"><input type="checkbox" id="prefAutoplay" /> Autoplay</label>
-        <label class="menu-check"><input type="checkbox" id="prefSkipIntro" /> Skip intro</label>
-        <label class="menu-check">Scans
-          <select id="prefMangaMode">
-            <option value="scroll">Scroll vertical</option>
-            <option value="page">Page par page</option>
-            <option value="double">Double page</option>
-          </select>
-        </label>
-        <button type="button" id="logoutBtn" class="danger">Se déconnecter</button>
-      </div>
-    </nav>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
 
-    <header class="hero">
-      <div class="hero-bg" id="heroBg"></div>
-      <div class="hero-fade"></div>
-      <div class="hero-body">
-        <div class="hero-kicker">En vedette</div>
-        <h1 id="heroTitle">Vortex</h1>
-        <div class="hero-meta" id="heroMeta"></div>
-        <p id="heroDesc"></p>
-        <div class="hero-actions">
-          <button class="btn btn-primary" id="heroPlay" type="button">Lecture</button>
-          <button class="btn btn-ghost" id="heroInfo" type="button">Plus d'infos</button>
-          <button class="btn btn-ghost" id="heroList" type="button">+ Liste</button>
-        </div>
+    <header class="nf-header">
+      <div class="nf-logo" onclick="location.reload()">VORTEX</div>
+      <div class="nf-right">
+        <button class="nf-icon-btn" onclick="openSearch()" aria-label="Recherche">🔍</button>
+        <div class="nf-avatar" title="Profil">V</div>
       </div>
     </header>
 
-    <div class="chips" id="chips">
-      <button class="chip on" data-filter="Tous" type="button">Tous</button>
-      <button class="chip" data-filter="Séries" type="button">Séries</button>
-      <button class="chip" data-filter="Films" type="button">Films</button>
-      <button class="chip" data-filter="Anime" type="button">Anime</button>
-      <button class="chip" data-filter="Action" type="button">Action</button>
-      <button class="chip" data-filter="Science-Fiction" type="button">Sci-Fi</button>
-      <button class="chip" data-filter="Horreur" type="button">Horreur</button>
-      <button class="chip" data-filter="Animation" type="button">Animation</button>
-    </div>
-
-    <main>
-      <section class="row" id="continueRow" style="display:none">
-        <div class="row-head"><h2>Reprendre</h2></div>
-        <div class="track" id="trackContinue"></div>
-      </section>
-      <section class="row" id="myListRow" style="display:none">
-        <div class="row-head"><h2>Ma liste</h2></div>
-        <div class="track" id="trackMyList"></div>
-      </section>
-      <section class="row" id="top10Row">
-        <div class="row-head"><h2>Top 10 aujourd'hui</h2><div class="row-nav"><button type="button" data-scroll="trackTop10:-1">‹</button><button type="button" data-scroll="trackTop10:1">›</button></div></div>
-        <div class="track top-track" id="trackTop10"></div>
-      </section>
-      <section class="row" id="series">
-        <div class="row-head"><h2>Séries</h2><div class="row-nav"><button type="button" data-scroll="trackSeries:-1">‹</button><button type="button" data-scroll="trackSeries:1">›</button></div></div>
-        <div class="track" id="trackSeries"></div>
-      </section>
-      <section class="row" id="films">
-        <div class="row-head"><h2>Films iconiques</h2><div class="row-nav"><button type="button" data-scroll="trackFilms:-1">‹</button><button type="button" data-scroll="trackFilms:1">›</button></div></div>
-        <div class="track" id="trackFilms"></div>
-      </section>
-      <section class="row" id="anime">
-        <div class="row-head"><h2>Anime</h2><div class="row-nav"><button type="button" data-scroll="trackAnime:-1">‹</button><button type="button" data-scroll="trackAnime:1">›</button></div></div>
-        <div class="track" id="trackAnime"></div>
-      </section>
-      <section class="row" id="action">
-        <div class="row-head"><h2>Action</h2><div class="row-nav"><button type="button" data-scroll="trackAction:-1">‹</button><button type="button" data-scroll="trackAction:1">›</button></div></div>
-        <div class="track" id="trackAction"></div>
-      </section>
-      <section class="row" id="manga">
-        <div class="row-head"><h2>Mangas & scans</h2><div class="row-nav"><button type="button" data-scroll="trackManga:-1">‹</button><button type="button" data-scroll="trackManga:1">›</button></div></div>
-        <div class="track" id="trackManga"></div>
-      </section>
-    </main>
-
-    <footer>
-      <div class="links"><span>Vortex</span><span>Aide</span><span>Confidentialité</span></div>
-      <p>© 2026 Vortex</p>
-    </footer>
-  </div>
-
-  <div id="searchPanel" class="search-panel hidden">
-    <div class="search-head">
-      <h2>Recherche</h2>
-      <button type="button" id="searchClose" class="close">✕</button>
-    </div>
-    <div class="search-grid" id="searchGrid"></div>
-  </div>
-
-  <div id="cookieBar" class="cookie-bar glass hidden">
-    <p>Cookies pour préférences. La session compte est gérée par le backend.</p>
-    <div class="actions">
-      <button type="button" class="reject" id="cookieReject">Refuser</button>
-      <button type="button" class="accept" id="cookieAccept">Accepter</button>
-    </div>
-  </div>
-
-  <div class="overlay detail-overlay" id="detailOverlay">
-    <div class="modal">
-      <div class="detail-hero" id="detailHero">
-        <div class="detail-hero-body">
-          <div class="detail-poster"><img id="detailPoster" alt="" /></div>
-          <div class="detail-info">
-            <h2 id="detailTitle">Série</h2>
-            <div class="meta" id="detailMeta"></div>
-            <p id="detailDesc"></p>
-          </div>
+    <section class="nf-hero">
+      <div class="nf-hero-content">
+        <div class="nf-hero-badge">🔥 EN VEDETTE</div>
+        <h1>The Boys</h1>
+        <p>Dans un monde où les super-héros abusent de leurs pouvoirs, une équipe de justiciers décide de les éliminer.</p>
+        <div class="nf-buttons">
+          <button class="nf-btn nf-btn-play" onclick="play(76479,'The Boys','tv',1,1)">▶ Lecture</button>
+          <button class="nf-btn nf-btn-info" onclick="openDetails(76479,'tv')">ℹ Infos</button>
         </div>
       </div>
-      <div class="modal-top" style="border:0;padding-bottom:0">
-        <div style="display:flex;gap:8px;align-items:center">
-          <h3 style="font-size:.9rem;color:#8e8e93">Épisodes</h3>
-          <button type="button" id="detailListBtn" class="season-chip">+ Ma liste</button>
-        </div>
-        <button class="close" id="detailClose" type="button">✕</button>
+    </section>
+
+    <div class="nf-rows" id="nfRows"></div>
+  </div>
+
+  <div class="search-overlay" id="searchOverlay">
+    <div class="search-header">
+      <input class="search-input" id="searchInput" type="search" placeholder="Titres, genres..." oninput="doSearch(this.value)" />
+      <button class="search-close" onclick="closeSearch()">✕</button>
+    </div>
+    <div class="search-results-grid" id="searchResults"></div>
+  </div>
+
+  <div class="details-modal" id="detailsModal">
+    <div class="dm-backdrop"><img id="dmBackdropImg" alt="" /><button class="dm-close" onclick="closeDetails()">✕</button></div>
+    <div class="dm-content">
+      <h1 id="dmTitle">...</h1>
+      <div class="dm-meta" id="dmMeta"></div>
+      <p id="dmOverview"></p>
+      <div class="dm-actions">
+        <button class="nf-btn nf-btn-play" id="dmPlayBtn">▶ Lecture</button>
+        <button class="nf-btn nf-btn-info" id="dmFavBtn">♡ Ma Liste</button>
       </div>
-      <div class="detail-body">
-        <div class="season-bar" id="seasonBar"></div>
-        <div class="ep-grid" id="epGrid"></div>
+      <div id="dmTvSection" style="display:none;margin-top:20px">
+        <div class="dm-seasons" id="dmSeasons"></div>
+        <div class="dm-episodes" id="dmEpisodes"></div>
+      </div>
+      <div id="dmSimilarSection" style="display:none;margin-top:24px">
+        <h3 id="dmSimilarTitle">Similaires</h3>
+        <div class="nf-cards" id="dmSimilar" style="padding:0"></div>
       </div>
     </div>
   </div>
 
-  <div class="overlay" id="playerOverlay">
-    <div class="modal">
-      <div class="modal-top"><h3 id="playerTitle">Lecture</h3><button class="close" id="playerClose" type="button">✕</button></div>
-      <div style="position:relative">
-        <iframe class="player-frame" id="playerFrame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
-        <div id="playerStatus" style="position:absolute;inset:0;display:grid;place-items:center;background:#000;color:#8e8e93">Chargement…</div>
-      </div>
-      <div class="player-tools">
-        <button type="button" id="playerReload">Recharger</button>
-        <button type="button" id="playerNext">Source suivante</button>
-        <button type="button" id="playerNextEp">Épisode suivant</button>
-        <button type="button" id="playerPip">PiP</button>
-        <span id="sourceLabel" style="color:#8e8e93;font-size:.8rem;align-self:center"></span>
-      </div>
+  <div class="player-overlay" id="playerOverlay">
+    <div class="player-top">
+      <span id="playerTitle">Lecture</span>
+      <select class="player-source-select" id="playerSource" onchange="changeSource()">
+        <option value="peachify">Peachify</option>
+        <option value="vidsrc_cc">VidSrc.cc</option>
+        <option value="vidsrc_to">VidSrc.to</option>
+        <option value="vidsrc_xyz">VidSrc.xyz</option>
+        <option value="vidsrc_me">VidSrc.me</option>
+        <option value="2embed">2Embed</option>
+        <option value="autoembed">AutoEmbed</option>
+        <option value="embedsu">Embed.su</option>
+        <option value="vidlink">VidLink</option>
+        <option value="multiembed">MultiEmbed</option>
+        <option value="nontongo">Nontongo</option>
+        <option value="unlimplay">UnlimPlay</option>
+        <option value="xxiku">Xxiku (Anime)</option>
+        <option value="anime_autoembed">AutoEmbed Anime</option>
+        <option value="anime_unlimplay">UnlimPlay Anime</option>
+      </select>
+      <button class="player-btn" onclick="toggleAdShield()" id="adShieldBtn" title="Pubs">🛡</button>
+      <button class="player-btn" onclick="closePlayer()">✕</button>
+    </div>
+    <div class="player-frame-wrap">
+      <iframe id="playerFrame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="no-referrer"></iframe>
+      <div class="ad-shield" id="adShield"></div>
     </div>
   </div>
 
-  <div class="overlay" id="mangaOverlay">
-    <div class="modal">
-      <div class="modal-top"><div><h3 id="mangaTitle">Manga</h3><div id="mangaMeta" style="color:#8e8e93;font-size:.8rem;margin-top:2px"></div></div><button class="close" id="mangaClose" type="button">✕</button></div>
-      <div id="mangaStatus" style="padding:12px 16px;color:#8e8e93">Chargement…</div>
-      <div class="manga-pages" id="mangaPages"></div>
-      <div class="player-tools">
-        <button type="button" id="mangaPrev">‹ Chapitre précédent</button>
-        <select id="mangaChapterSelect" class="chapter-select"></select>
-        <button type="button" id="mangaNext">Chapitre suivant ›</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js"></script>
-  <script src="js/cookies.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/catalog.js"></script>
-  <script src="js/player.js"></script>
-  <script src="js/manga.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/nf-app.js"></script>
 </body>
 </html>
