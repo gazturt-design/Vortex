@@ -1,7 +1,11 @@
-/** Same-origin embed shell — bypass filtres CDI qui bloquent les domaines vidsrc/etc. */
+/**
+ * Serveur embed same-origin (Vercel serverless)
+ * ?u=<url>  → page coquille iframe (défaut)
+ * ?u=<url>&mode=fetch → HTML upstream réécrit via /api/stream
+ */
 const ALLOW = [
   "peachify.top", "www.peachify.top",
-  "vidsrc.cc", "vidsrc.me", "vidsrc.to", "vidsrc.xyz", "vidsrc.pro", "vidsrc.net",
+  "vidsrc.cc", "vidsrc.me", "vidsrc.to", "vidsrc.xyz", "vidsrc.pro", "vidsrc.net", "www.vidsrc.me",
   "www.2embed.cc", "2embed.cc", "2embed.org",
   "autoembed.co", "www.autoembed.co",
   "embed.su", "vidlink.pro", "multiembed.mov",
@@ -12,25 +16,52 @@ const ALLOW = [
   "sendvid.com",
 ];
 
+function hostOk(host) {
+  const h = host.toLowerCase();
+  return ALLOW.some((a) => h === a || h.endsWith("." + a));
+}
+
+function absUrl(base, rel) {
+  try { return new URL(rel, base).toString(); } catch { return rel; }
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS");
   if (req.method === "OPTIONS") return res.status(204).end();
 
   try {
     const raw = String(req.query.u || "");
+    const mode = String(req.query.mode || "shell");
     if (!raw) return res.status(400).send("missing u");
+
     let url;
-    try {
-      url = new URL(raw);
-    } catch {
-      return res.status(400).send("bad url");
-    }
-    if (!["http:", "https:"].includes(url.protocol)) {
-      return res.status(400).send("protocol");
-    }
-    const host = url.hostname.toLowerCase();
-    if (!ALLOW.some((h) => host === h || host.endsWith("." + h))) {
-      return res.status(403).send("host not allowed: " + host);
+    try { url = new URL(raw); } catch { return res.status(400).send("bad url"); }
+    if (!["http:", "https:"].includes(url.protocol)) return res.status(400).send("protocol");
+    if (!hostOk(url.hostname)) return res.status(403).send("host not allowed: " + url.hostname);
+
+    if (mode === "fetch") {
+      const upstream = await fetch(url.toString(), {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml",
+          Referer: url.origin + "/",
+        },
+        redirect: "follow",
+      });
+      let html = await upstream.text();
+      const base = url.toString();
+      html = html.replace(/(src|href)=["']([^"']+)["']/gi, (m, attr, val) => {
+        if (!val || val.startsWith("data:") || val.startsWith("javascript:") || val.startsWith("#")) return m;
+        const abs = absUrl(base, val);
+        try {
+          const u = new URL(abs);
+          return `${attr}="/api/stream?u=${encodeURIComponent(abs)}"`;
+        } catch { return m; }
+      });
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=30");
+      return res.status(200).send(html);
     }
 
     const src = url.toString().replace(/"/g, "&quot;").replace(/</g, "");
@@ -39,16 +70,18 @@ export default async function handler(req, res) {
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="referrer" content="no-referrer"/>
-<title>Vortex</title>
+<title>Vortex Player</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
 </head><body>
-<iframe src="${src}" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write" referrerpolicy="no-referrer"></iframe>
+<iframe src="${src}" allowfullscreen
+  allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write"
+  referrerpolicy="no-referrer"></iframe>
 </body></html>`;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "public, max-age=60");
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
-    res.status(200).send(html);
+    return res.status(200).send(html);
   } catch (e) {
-    res.status(500).send(e.message || "error");
+    return res.status(500).send(e.message || "error");
   }
 }
