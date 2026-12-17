@@ -1,45 +1,50 @@
-/** Héros fragile (Weak Hero) — TMDB 200709 */
+/** Séries mises en avant — Héros fragile + Alice in Borderland */
 (function () {
-  const ID = 200709;
   const KEY = "1f54bd990f1cdfb230adb312546d765d";
   const IMG = "https://image.tmdb.org/t/p/w500";
   const IMG_BIG = "https://image.tmdb.org/t/p/original";
 
-  async function load() {
-    try {
-      const r = await fetch(
-        `https://api.themoviedb.org/3/tv/${ID}?api_key=${KEY}&language=fr-FR`
-      );
-      if (!r.ok) return;
-      const data = await r.json();
-      injectRow(data);
-      pinHero(data);
-    } catch (e) {
-      console.warn("featured", e);
-    }
+  const FEATURED = [
+    { id: 200709, label: "\ud83d\udd25 H\u00e9ros fragile" },
+    { id: 110316, label: "\u2660\ufe0f Alice in Borderland" },
+  ];
+
+  async function fetchTv(id) {
+    const r = await fetch(
+      `https://api.themoviedb.org/3/tv/${id}?api_key=${KEY}&language=fr-FR`
+    );
+    if (!r.ok) return null;
+    return r.json();
   }
 
-  function injectRow(data) {
+  function ensureRow(id, title) {
+    let row = document.getElementById(id);
+    if (row) return row;
     const rows = document.getElementById("nfRows");
-    if (!rows || document.getElementById("row-heros-fragile")) return;
-    const row = document.createElement("div");
+    if (!rows) return null;
+    row = document.createElement("div");
     row.className = "nf-row";
-    row.id = "row-heros-fragile";
-    const title = data.name || "H\u00e9ros fragile";
-    const poster = data.poster_path ? IMG + data.poster_path : "";
+    row.id = id;
     row.innerHTML =
-      '<div class="nf-row-title">\ud83d\udd25 H\u00e9ros fragile</div>' +
-      '<div class="nf-cards" id="row-heros-fragile-cards"></div>';
+      `<div class="nf-row-title">${title}</div>` +
+      `<div class="nf-cards" id="${id}-cards"></div>`;
     rows.insertBefore(row, rows.firstChild);
-    const box = document.getElementById("row-heros-fragile-cards");
+    return row;
+  }
+
+  function addCard(box, data) {
+    if (!box || !data) return;
+    const poster = data.poster_path ? IMG + data.poster_path : "";
+    const title = data.name || "";
     const card = document.createElement("div");
     card.className = "nf-card";
     card.innerHTML =
       (poster ? `<img src="${poster}" alt="" loading="lazy"/>` : "") +
       `<div class="nf-card-overlay"><div class="nf-card-title">${title}</div></div>`;
     card.onclick = () => {
-      if (typeof openDetails === "function") openDetails(ID, "tv");
-      else if (typeof play === "function") play(ID, title, "tv", 1, 1, data.poster_path || "");
+      if (typeof openDetails === "function") openDetails(data.id, "tv");
+      else if (typeof play === "function")
+        play(data.id, title, "tv", 1, 1, data.poster_path || "");
     };
     box.appendChild(card);
   }
@@ -55,15 +60,15 @@
     if (p)
       p.textContent =
         data.overview ||
-        "Un \u00e9l\u00e8ve brillant mais physiquement fragile affronte la violence scolaire avec intelligence et de nouveaux alli\u00e9s.";
+        "Un \u00e9l\u00e8ve brillant mais physiquement fragile affronte la violence scolaire.";
     if (playBtn) {
       playBtn.setAttribute(
         "onclick",
-        `play(${ID}, '${(data.name || "Heros fragile").replace(/'/g, "\\'")}', 'tv', 1, 1)`
+        `play(${data.id}, '${(data.name || "").replace(/'/g, "\\'")}', 'tv', 1, 1)`
       );
     }
     if (infoBtn) {
-      infoBtn.setAttribute("onclick", `openDetails(${ID}, 'tv')`);
+      infoBtn.setAttribute("onclick", `openDetails(${data.id}, 'tv')`);
     }
     const hero = document.querySelector(".nf-hero");
     if (hero && data.backdrop_path) {
@@ -71,6 +76,25 @@
       hero.style.backgroundSize = "cover";
       hero.style.backgroundPosition = "center top";
     }
+  }
+
+  async function load() {
+    ensureRow("row-featured-series", "\u2b50 S\u00e9ries \u00e0 ne pas manquer");
+    const box = document.getElementById("row-featured-series-cards");
+    if (!box) return;
+
+    let first = null;
+    for (const item of FEATURED) {
+      try {
+        const data = await fetchTv(item.id);
+        if (!data) continue;
+        if (!first) first = data;
+        addCard(box, data);
+      } catch (e) {
+        console.warn("featured", item.id, e);
+      }
+    }
+    if (first) pinHero(first);
   }
 
   function start() {
@@ -83,6 +107,7 @@
     setTimeout(tick, 800);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
