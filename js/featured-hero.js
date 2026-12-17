@@ -1,4 +1,4 @@
-/** Séries mises en avant — Héros fragile + Alice in Borderland */
+/** Séries mises en avant — Héros fragile + Alice in Borderland + Study Group */
 (function () {
   const KEY = "1f54bd990f1cdfb230adb312546d765d";
   const IMG = "https://image.tmdb.org/t/p/w500";
@@ -7,6 +7,7 @@
   const FEATURED = [
     { id: 200709, label: "\ud83d\udd25 H\u00e9ros fragile" },
     { id: 110316, label: "\u2660\ufe0f Alice in Borderland" },
+    { id: 233347, label: "\ud83d\udcda Study Group" },
   ];
 
   async function fetchTv(id) {
