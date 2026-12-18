@@ -119,7 +119,6 @@
         <option value="multiembed">MultiEmbed</option>
         <option value="peachify">Peachify</option>
     </select>
-    <button class="player-btn" id="adShieldBtn" onclick="toggleAdShield()" title="Bouclier pub">🛡</button>
     <button class="player-btn" onclick="toggleFullscreen()" title="Plein écran">⛶</button>
     <button class="player-btn" onclick="closePlayer()" title="Fermer">✕</button>
   </div>
@@ -129,13 +128,6 @@
       allowfullscreen
       referrerpolicy="no-referrer"
       loading="eager"></iframe>
-    <div class="ad-shield enabled" id="adShield">
-      <div class="ad-shield-layer ad-shield-top"></div>
-      <div class="ad-shield-layer ad-shield-bottom"></div>
-      <div class="ad-shield-layer ad-shield-left"></div>
-      <div class="ad-shield-layer ad-shield-right"></div>
-      <div class="ad-shield-note">Bouclier actif — clics pubs bloqués</div>
-    </div>
   </div>
 </div>
 
@@ -174,6 +166,7 @@
 <script src="js/edutice.js"></script>
 <script src="js/nf-app.js"></script>
 <script src="js/players-stable.js"></script>
+<script src="js/no-adshield.js"></script>
 <script src="js/players-extra.js"></script>
 <script src="js/sources-rank.js"></script>
 <script src="js/animesama.js"></script>
