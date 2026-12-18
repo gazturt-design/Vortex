@@ -1,61 +1,99 @@
 /**
- * Gateway lecture — tout passe same-origin (Edutice ne voit que Vercel).
- * Modes: shell | fetch | soft
- * u peut être URL claire ou base64 (préfixe b64.)
+ * Proxy lecteurs dual-mode
+ * shell/soft = iframe (réseau libre)
+ * fetch = réécriture complète same-origin (Edutice)
  */
 const ALLOW = [
   "peachify.top", "www.peachify.top",
   "vidsrc.cc", "vidsrc.me", "vidsrc.to", "vidsrc.xyz", "vidsrc.pro", "vidsrc.net", "www.vidsrc.me",
-  "vidsrc.pm", "vidsrc.rip", "vidsrc.nl",
+  "vidsrc.pm", "vidsrc.rip", "vidsrc.nl", "vidsrc.in", "vidsrc.vip",
   "www.2embed.cc", "2embed.cc", "2embed.org", "www.2embed.skin", "2embed.skin",
-  "autoembed.co", "www.autoembed.co",
-  "embed.su", "vidlink.pro", "multiembed.mov",
+  "autoembed.co", "www.autoembed.co", "player.autoembed.cc",
+  "embed.su", "www.embed.su", "vidlink.pro", "multiembed.mov", "www.multiembed.mov",
   "nontongo.win", "www.nontongo.win",
-  "unlimplay.com", "www.unlimplay.com",
-  "player.xxiku.com", "xxiku.com",
-  "moviesapi.club", "player.vidplus.to", "vidplus.to",
-  "sendvid.com", "embedwish.com", "streamwish.to",
-  "filemoon.sx", "voe.sx", "rabbitstream.net", "megacloud.tv",
+  "filemoon.sx", "voe.sx", "rabbitstream.net", "megacloud.tv", "megacloud.blog",
   "hexawatch.cc", "www.primewire.tf", "primewire.tf", "vidjoy.pro",
-  "cdn.jsdelivr.net", "raw.githubusercontent.com",
+  "embedwish.com", "streamwish.to", "player.vidplus.to", "vidplus.to",
+  "moviesapi.club", "cdn.jsdelivr.net", "raw.githubusercontent.com",
+  "shadowlandscdn.net", "cloudnestra.com", "1cloud.net",
 ];
 
-const AD_HOST_RE = /googlesyndication|doubleclick|googletag|googleadservices|adservice|propeller|popads|popcash|adsterra|exoclick|adnxs|amazon-adsystem|taboola|outbrain|mgid|pagead|ads\./i;
+const AD_HOST_RE = /googlesyndication|doubleclick|googletag|googleadservices|adservice|propeller|popads|popcash|adsterra|exoclick|adnxs|amazon-adsystem|taboola|outbrain|mgid|pagead2/i;
 
 function hostOk(host) {
-  const h = host.toLowerCase();
+  const h = String(host || "").toLowerCase();
   return ALLOW.some((a) => h === a || h.endsWith("." + a));
 }
 
 function decodeU(raw) {
   raw = String(raw || "");
   if (raw.startsWith("b64.")) {
-    try {
-      return Buffer.from(raw.slice(4), "base64").toString("utf8");
-    } catch {
-      return raw;
-    }
+    try { return Buffer.from(raw.slice(4), "base64").toString("utf8"); } catch { return raw; }
   }
-  return raw;
+  try { return decodeURIComponent(raw); } catch { return raw; }
 }
 
 function absUrl(base, rel) {
   try { return new URL(rel, base).toString(); } catch { return rel; }
 }
 
-function streamPath(abs) {
+function resourceProxy(abs) {
   const b64 = Buffer.from(abs, "utf8").toString("base64");
   return "/api/resource?d=" + encodeURIComponent(b64);
 }
 
-function stripAds(html) {
-  html = html.replace(/<script\b[^>]*src=["']([^"']+)["'][^>]*>\s*<\/script>/gi, (m, src) =>
-    AD_HOST_RE.test(src) ? "<!--x-->" : m
-  );
-  html = html.replace(/<iframe\b[^>]*src=["']([^"']+)["'][^>]*>[\s\S]*?<\/iframe>/gi, (m, src) =>
-    AD_HOST_RE.test(src) ? "<!--x-->" : m
-  );
-  const inject = `<script>(function(){try{window.open=function(){return null};document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[target=\"_blank\"]');if(a){e.preventDefault();e.stopPropagation();}},true);}catch(e){}})();</script>`;
+function rewriteHtml(html, pageUrl) {
+  const origin = new URL(pageUrl).origin;
+  html = html.replace(/<meta[^>]+http-equiv=["']?Content-Security-Policy["']?[^>]*>/gi, "");
+  html = html.replace(/<meta[^>]+http-equiv=["']?X-Frame-Options["']?[^>]*>/gi, "");
+
+  const rewriteAttr = (attr, val) => {
+    if (!val || /^(data:|javascript:|#|blob:|mailto:|about:)/i.test(val)) return null;
+    if (AD_HOST_RE.test(val)) return "about:blank";
+    try {
+      const abs = absUrl(pageUrl, val);
+      const u = new URL(abs);
+      if (!/^https?:$/i.test(u.protocol)) return null;
+      return resourceProxy(abs);
+    } catch { return null; }
+  };
+
+  html = html.replace(/\s(src|href|action|data-src|poster)=["']([^"']+)["']/gi, (m, attr, val) => {
+    const n = rewriteAttr(attr, val);
+    if (n == null) return m;
+    return ` ${attr}="${n}"`;
+  });
+
+  html = html.replace(/\ssrcset=["']([^"']+)["']/gi, (m, val) => {
+    const parts = val.split(",").map((part) => {
+      const bits = part.trim().split(/\s+/);
+      const n = rewriteAttr("srcset", bits[0]);
+      if (!n) return part.trim();
+      return [n].concat(bits.slice(1)).join(" ");
+    });
+    return ` srcset="${parts.join(", ")}"`;
+  });
+
+  const inject = `<script>(function(){
+var ORIGIN=${JSON.stringify(origin)};
+function abs(u){try{return new URL(u,ORIGIN).href}catch(e){return u}}
+function px(u){
+  if(!u||typeof u!=="string")return u;
+  if(/^(data:|blob:|javascript:|about:|#)/i.test(u))return u;
+  if(u.indexOf("/api/resource")===0||u.indexOf("/api/watch")===0)return u;
+  try{
+    var a=abs(u);
+    if(!/^https?:/i.test(a))return u;
+    if(/googlesyndication|doubleclick|propeller|popads|adsterra/i.test(a))return "about:blank";
+    return "/api/resource?d="+encodeURIComponent(btoa(unescape(encodeURIComponent(a))));
+  }catch(e){return u}
+}
+try{var F=window.fetch;window.fetch=function(input,init){try{if(typeof input==="string")input=px(input);else if(input&&input.url){input=new Request(px(input.url),input)}}catch(e){}return F.call(this,input,init)}}catch(e){}
+try{var X=window.XMLHttpRequest;var open=X.prototype.open;X.prototype.open=function(method,url){try{if(typeof url==="string")url=px(url)}catch(e){}return open.apply(this,arguments)}}catch(e){}
+try{var SA=Element.prototype.setAttribute;Element.prototype.setAttribute=function(name,val){if(name&&/^(src|href)$/i.test(name)&&typeof val==="string")val=px(val);return SA.call(this,name,val)}}catch(e){}
+try{window.open=function(){return null}}catch(e){}
+})();</script>`;
+
   if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, inject + "</head>");
   else html = inject + html;
   return html;
@@ -66,6 +104,8 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Robots-Tag", "noindex");
+  res.setHeader("Cache-Control", "public, max-age=60");
+  res.setHeader("Content-Security-Policy", "frame-ancestors *");
   if (req.method === "OPTIONS") return res.status(204).end();
 
   try {
@@ -75,63 +115,32 @@ export default async function handler(req, res) {
     let url;
     try { url = new URL(raw); } catch { return res.status(400).send("bad"); }
     if (!["http:", "https:"].includes(url.protocol)) return res.status(400).send("proto");
-    if (!hostOk(url.hostname)) return res.status(403).send("deny");
+    if (!hostOk(url.hostname)) return res.status(403).send("deny " + url.hostname);
 
-    if (mode === "shell") {
-      const src = url.toString().replace(/"/g, "&quot;").replace(/</g, "");
-      const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/><meta name="referrer" content="no-referrer"/><meta name="robots" content="noindex"/><title>Ressource</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style><script>window.open=function(){return null}</script></head><body><iframe src="${src}" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="no-referrer"></iframe></body></html>`;
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("X-Vortex-Mode", "shell");
-      return res.status(200).send(html);
-    }
+    const srcAttr = url.toString().replace(/"/g, """).replace(/</g, "");
 
-    if (mode === "soft") {
-      const src = url.toString().replace(/"/g, "&quot;");
-      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="referrer" content="origin"/><style>body{margin:0;background:#111;color:#ccc;font:14px system-ui}iframe{border:0;width:100vw;height:100vh;position:fixed;inset:0}</style></head><body><iframe src="${src}" allowfullscreen allow="autoplay;encrypted-media"></iframe></body></html>`;
+    if (mode === "shell" || mode === "soft") {
+      const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/><meta name="referrer" content="origin"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Vortex</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;position:fixed;inset:0;width:100%;height:100%}</style></head><body><iframe src="${srcAttr}" allow="autoplay;encrypted-media;picture-in-picture;fullscreen" allowfullscreen referrerpolicy="origin"></iframe></body></html>`;
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("X-Vortex-Mode", "soft");
+      res.setHeader("X-Vortex-Mode", mode);
       return res.status(200).send(html);
     }
 
     const upstream = await fetch(url.toString(), {
       headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
-        Referer: "https://www.google.com/",
+        Referer: url.origin + "/",
       },
       redirect: "follow",
     });
     let html = await upstream.text();
-    const base = url.toString();
-
-    html = html.replace(/(src|href|action)=["']([^"']+)["']/gi, (m, attr, val) => {
-      if (!val || /^(data:|javascript:|#|blob:|mailto:)/i.test(val)) return m;
-      if (AD_HOST_RE.test(val)) return `${attr}="about:blank"`;
-      try {
-        const abs = absUrl(base, val);
-        return `${attr}="${streamPath(abs)}"`;
-      } catch {
-        return m;
-      }
-    });
-
-    html = html.replace(/https?:\/\/[a-z0-9._\-]+(?::\d+)?\/[^"'\\s<>]*/gi, (u) => {
-      try {
-        const host = new URL(u).hostname;
-        if (AD_HOST_RE.test(u)) return "about:blank";
-        if (hostOk(host) || /\.(m3u8|ts|mp4|js|css)(\?|$)/i.test(u)) return streamPath(u);
-      } catch {}
-      return u;
-    });
-
-    html = stripAds(html);
+    html = rewriteHtml(html, url.toString());
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Cache-Control", "private, max-age=30");
     res.setHeader("X-Vortex-Mode", "fetch");
     return res.status(200).send(html);
   } catch (e) {
-    return res.status(500).send(String(e.message || e));
+    return res.status(502).send(String(e.message || e));
   }
 }
