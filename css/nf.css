@@ -1,4 +1,4 @@
-/* Vortex NF styles - see repo css/nf.css full file on deploy from local */
+/* Vortex NF styles */
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { scroll-behavior: smooth; }
 html, body {
@@ -48,13 +48,14 @@ button { font-family: inherit; border: none; cursor: pointer; }
 .nf-right { display: flex; align-items: center; gap: 14px; }
 .nf-icon-btn { background: none; color: #fff; font-size: 1.2rem; padding: 6px; min-width: 44px; min-height: 44px; }
 .nf-avatar { width: 30px; height: 30px; border-radius: 4px; background: #e50914; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.75rem; }
-.nf-hero { position: relative; height: 65vh; width: 100%; display: flex; align-items: flex-end; padding: 0 16px 40px; overflow: hidden; }
-.nf-hero::before { content: ''; position: absolute; inset: -5%; background: url('https://image.tmdb.org/t/p/original/mY7SeH4HFFxW1hiI6cWuwCRKptN.jpg') center 20% / cover; z-index: 0; animation: kenBurns 20s ease-in-out infinite alternate; }
+.nf-hero { --hero-bg: url('https://image.tmdb.org/t/p/original/cLTAda6fMRirkCY1xfO4pmcHVkk.jpg'); position: relative; height: 65vh; width: 100%; display: flex; align-items: flex-end; padding: 0 16px 40px; overflow: hidden; }
+.nf-hero::before { content: ''; position: absolute; inset: -5%; background: var(--hero-bg) center 20% / cover; z-index: 0; animation: kenBurns 20s ease-in-out infinite alternate; transition: background-image 0.6s ease; }
 @keyframes kenBurns { to { transform: scale(1.15) translate(-2%, -2%); } }
 .nf-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgba(0,0,0,0.9), transparent 70%), linear-gradient(to top, #000, transparent 50%); z-index: 1; }
 .nf-hero-content { position: relative; z-index: 10; }
+.nf-hero-badge { display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; color: #e50914; margin-bottom: 8px; }
 .nf-hero h1 { font-size: 2.5rem; font-weight: 900; margin-bottom: 10px; }
-.nf-hero p { font-size: 0.9rem; margin-bottom: 16px; max-width: 90%; }
+.nf-hero p { font-size: 0.9rem; margin-bottom: 16px; max-width: 90%; color: #ddd; }
 .nf-buttons { display: flex; gap: 10px; }
 .nf-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 24px; border-radius: 4px; font-size: 0.95rem; font-weight: 700; min-height: 44px; }
 .nf-btn-play { background: #fff; color: #000; flex: 1; }
