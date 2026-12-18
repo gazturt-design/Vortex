@@ -1,106 +1,145 @@
-/** Auth UI — login par défaut */
+/** Auth UI - never show create form when already logged in */
 (function () {
   function setMode(m) {
-    try { if (typeof authMode !== "undefined") authMode = m; } catch (e) {}
-    window.authMode = m;
+    try {
+      window.authMode = m;
+      if (typeof authMode !== 'undefined') authMode = m;
+      if (typeof setAuthMode === 'function') setAuthMode(m);
+    } catch (e) { window.authMode = m; }
+  }
+
+  function currentUser() {
+    try {
+      if (window.Auth) {
+        if (Auth._user) return Auth._user;
+        if (typeof Auth.user === 'function') return Auth.user();
+      }
+    } catch (e) {}
+    return null;
   }
 
   function applyForm() {
-    const mode = window.authMode || "login";
-    const name = document.getElementById("authName");
-    const sub = document.getElementById("authSubtitle");
-    const tog = document.getElementById("authToggleMode");
-    if (mode === "register") {
-      if (name) name.style.display = "block";
-      if (sub) sub.textContent = "Créer un compte";
-      if (tog) tog.textContent = "Déjà un compte ? Connexion";
+    var mode = window.authMode || 'login';
+    var name = document.getElementById('authName');
+    var sub = document.getElementById('authSubtitle');
+    var tog = document.getElementById('authToggleMode');
+    if (mode === 'register') {
+      if (name) name.style.display = 'block';
+      if (sub) sub.textContent = 'Creer un compte';
+      if (tog) tog.textContent = 'Deja un compte ? Connexion';
     } else {
-      if (name) name.style.display = "none";
-      if (sub) sub.textContent = "Connexion";
-      if (tog) tog.textContent = "Créer un compte";
+      if (name) name.style.display = 'none';
+      if (sub) sub.textContent = 'Connexion';
+      if (tog) tog.textContent = 'Creer un compte';
     }
-    const err = document.getElementById("authErr");
-    if (err) err.textContent = "";
+    var err = document.getElementById('authErr');
+    if (err) err.textContent = '';
+  }
+
+  function closeAuth() {
+    var ov = document.getElementById('authOverlay');
+    if (ov) ov.style.display = 'none';
+  }
+
+  function openAuthOverlay(mode) {
+    setMode(mode || 'login');
+    applyForm();
+    var ov = document.getElementById('authOverlay');
+    if (ov) { ov.style.display = 'flex'; ov.style.zIndex = '9800'; }
+    setTimeout(function () { var u = document.getElementById('authUser'); if (u) u.focus(); }, 40);
   }
 
   function ensureWired() {
-    const form = document.getElementById("authLoginForm");
-    if (!form || form.dataset.vxAuth === "1") return;
-    form.dataset.vxAuth = "1";
+    if (window.__vxAuthFixWired) return;
+    window.__vxAuthFixWired = true;
 
-    document.getElementById("authToggleMode")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      setMode((window.authMode || "login") === "login" ? "register" : "login");
-      applyForm();
-    });
-    document.getElementById("authCloseBtn")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      const ov = document.getElementById("authOverlay");
-      if (ov) ov.style.display = "none";
+    var tog = document.getElementById('authToggleMode');
+    if (tog) tog.addEventListener('click', function () {
+      var next = (window.authMode || 'login') === 'login' ? 'register' : 'login';
+      setMode(next); applyForm();
     });
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const username = document.getElementById("authUser")?.value?.trim() || "";
-      const pass = document.getElementById("authPass")?.value || "";
-      const name = document.getElementById("authName")?.value?.trim() || "";
-      const err = document.getElementById("authErr");
-      if (err) err.textContent = "\u2026";
+    var closeBtn = document.getElementById('authCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closeAuth);
+
+    var form = document.getElementById('authLoginForm');
+    if (form) form.addEventListener('submit', async function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var err = document.getElementById('authErr');
+      var username = (document.getElementById('authUser') && document.getElementById('authUser').value || '').trim();
+      var pass = (document.getElementById('authPass') && document.getElementById('authPass').value) || '';
+      var name = (document.getElementById('authName') && document.getElementById('authName').value || '').trim();
+      if (!username || !pass) { if (err) err.textContent = 'Pseudo et mot de passe requis.'; return; }
       try {
-        if (!window.Auth?.configured?.()) throw new Error("Auth non configurée (Supabase)");
-        const mode = window.authMode || "login";
-        let res;
-        if (mode === "register") {
-          res = await Auth.register(username, pass, name || username);
-          if (res?.ok && res.recovered) setMode("login");
-          if (res?.exists) { setMode("login"); applyForm(); }
-        } else {
-          res = await Auth.login(username, pass);
-        }
-        if (!res?.ok) throw new Error(res?.error || "Erreur");
-        if (res.needsConfirm) {
-          if (err) err.textContent = res.message || "Compte créé — désactive Confirm email dans Supabase.";
-          return;
-        }
-        const user = res.user || Auth._user;
+        if (!window.Auth) throw new Error('Auth indisponible');
+        if (Auth.init) await Auth.init();
+        var res;
+        if ((window.authMode || 'login') === 'register') res = await Auth.register(username, pass, name || username);
+        else res = await Auth.login(username, pass);
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Erreur');
+        if (res.needsConfirm) { if (err) err.textContent = res.message || 'Compte cree — desactive Confirm email dans Supabase.'; return; }
+        var user = res.user || Auth._user;
         if (user) {
           try {
-            Cookie?.set?.("vx_uid", user.id, 30);
-            const av = document.getElementById("nfAvatar");
-            if (av) av.textContent = (user.username || user.name || "V")[0].toUpperCase();
-            await Store?.init?.(user);
+            localStorage.setItem('vx_promo_account', '1');
+            if (window.Cookie && Cookie.set) Cookie.set('vx_uid', user.id, 30);
+            var av = document.getElementById('nfAvatar');
+            if (av) av.textContent = (user.username || user.name || 'V')[0].toUpperCase();
+            if (window.Store && Store.init) await Store.init(user);
           } catch (x) {}
-          const ov = document.getElementById("authOverlay");
-          if (ov) ov.style.display = "none";
+          closeAuth();
         }
-        if (err) err.textContent = "";
+        if (err) err.textContent = '';
       } catch (ex) {
-        if (err) err.textContent = ex.message || "Erreur";
+        if (err) err.textContent = ex.message || 'Erreur';
       }
     });
   }
 
   window.openRegisterFlow = function () {
+    var u = currentUser();
+    if (u) {
+      if (confirm('Deja connecte en tant que ' + (u.username || u.name) + '.\n\nSe deconnecter ?')) {
+        if (Auth.logout) Auth.logout().then(function () { location.reload(); });
+      }
+      return;
+    }
     ensureWired();
-    setMode("register");
-    applyForm();
-    const ov = document.getElementById("authOverlay");
-    if (ov) { ov.style.display = "flex"; ov.style.zIndex = "9800"; }
-    setTimeout(() => document.getElementById("authUser")?.focus(), 40);
+    openAuthOverlay('register');
   };
 
-  const prevOpen = window.openAccount;
+  var prevOpen = window.openAccount;
   window.openAccount = function () {
     ensureWired();
-    setMode("login");
-    applyForm();
-    try { if (typeof prevOpen === "function") prevOpen(); } catch (e) {}
-    const ov = document.getElementById("authOverlay");
-    if (ov) { ov.style.display = "flex"; ov.style.zIndex = "9800"; }
+    var u = currentUser();
+    if (u) {
+      closeAuth();
+      if (confirm('Connecte : ' + (u.username || u.name || u.email) + '\n\nSe deconnecter ?')) {
+        if (Auth.logout) Auth.logout().then(function () { location.reload(); });
+      }
+      return;
+    }
+    if (typeof prevOpen === 'function') {
+      try { prevOpen(); } catch (e) {}
+    }
+    openAuthOverlay('login');
   };
 
-  document.addEventListener("DOMContentLoaded", () => { ensureWired(); setMode("login"); applyForm(); });
-  setTimeout(ensureWired, 500);
-  setTimeout(ensureWired, 2000);
+  async function syncAvatar() {
+    try {
+      if (window.Auth && Auth.init) await Auth.init();
+      var u = currentUser();
+      if (!u) return;
+      var av = document.getElementById('nfAvatar');
+      if (av) av.textContent = (u.username || u.name || 'V')[0].toUpperCase();
+      try { localStorage.setItem('vx_promo_account', '1'); } catch (e) {}
+    } catch (e) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    ensureWired(); setMode('login'); applyForm(); syncAvatar();
+  });
+  setTimeout(ensureWired, 400);
+  setTimeout(syncAvatar, 800);
+  setTimeout(syncAvatar, 2000);
 })();
