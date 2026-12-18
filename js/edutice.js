@@ -1,51 +1,20 @@
-/** Couche anti-filtrage CDI/Edutice */
+/** Mode CDI / Edutice — proxy shell seulement (pas de fetch rewrite) */
 (function () {
-  const MODES = ["fetch", "shell", "soft"];
-  let modeIdx = 0;
-
-  function b64url(str) {
+  function isSchoolNet() {
     try {
-      return "b64." + btoa(unescape(encodeURIComponent(str)));
-    } catch {
-      return str;
-    }
-  }
-
-  function proxied(upstreamUrl, mode) {
-    mode = mode || MODES[modeIdx] || "fetch";
-    const enc = b64url(upstreamUrl);
-    return "/api/watch?mode=" + encodeURIComponent(mode) + "&u=" + encodeURIComponent(enc);
-  }
-
-  window.cycleProxyMode = function () {
-    modeIdx = (modeIdx + 1) % MODES.length;
-    return MODES[modeIdx];
-  };
-
-  window.getProxyMode = function () {
-    return MODES[modeIdx];
-  };
-
-  window.proxyEmbedUrl = function (upstreamUrl) {
-    return proxied(upstreamUrl, MODES[modeIdx]);
-  };
-
-  const wrap = () => {
-    try {
-      window.USE_PROXY = true;
+      const h = location.hostname || "";
+      if (/edutice|education|\.ac-|coll\u00e8ge|college/i.test(h)) return true;
+      if (localStorage.getItem("vx_proxy") === "1") return true;
     } catch (e) {}
-    return true;
+    return false;
+  }
+  if (isSchoolNet()) {
+    try {
+      localStorage.setItem("vx_proxy", "1");
+    } catch (e) {}
+    window.USE_PROXY = true;
+  }
+  window.getProxyMode = function () {
+    return "shell";
   };
-
-  window.setPlayerFrame = function (url) {
-    const frame = document.getElementById("playerFrame");
-    if (!frame) return;
-    const finalUrl = window.USE_PROXY === false ? url : proxied(url);
-    frame.removeAttribute("src");
-    frame.src = finalUrl;
-  };
-
-  document.addEventListener("DOMContentLoaded", wrap);
-  wrap();
-  setTimeout(wrap, 800);
 })();
