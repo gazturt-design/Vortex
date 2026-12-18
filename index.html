@@ -4,28 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <title>Vortex — Streaming</title>
+  <title>Vortex - Streaming</title>
   <link rel="stylesheet" href="css/nf.css" />
 </head>
 <body>
 
 <div class="platform-screen" id="platformScreen">
   <div class="platform-logo">VORTEX</div>
-  <div class="platform-sub">Sélectionnez votre plateforme</div>
-  <div class="platform-title">Sur quel appareil êtes-vous ?</div>
-  <div class="platform-desc">Nous adapterons l'expérience pour un rendu optimal.</div>
+  <div class="platform-sub">Selectionnez votre plateforme</div>
+  <div class="platform-title">Sur quel appareil etes-vous ?</div>
+  <div class="platform-desc">Nous adapterons l'experience pour un rendu optimal.</div>
   <div class="platform-grid">
     <div class="platform-card" data-platform="android" onclick="selectPlatform('android')">
-      <div class="platform-icon">🤖</div><div class="platform-name">Android</div>
+      <div class="platform-icon">A</div><div class="platform-name">Android</div>
     </div>
     <div class="platform-card" data-platform="ios" onclick="selectPlatform('ios')">
-      <div class="platform-icon">🍎</div><div class="platform-name">iPhone / iPad</div>
+      <div class="platform-icon">iOS</div><div class="platform-name">iPhone / iPad</div>
     </div>
     <div class="platform-card" data-platform="tv" onclick="selectPlatform('tv')">
-      <div class="platform-icon">📺</div><div class="platform-name">TV / Smart TV</div>
+      <div class="platform-icon">TV</div><div class="platform-name">TV / Smart TV</div>
     </div>
     <div class="platform-card" data-platform="desktop" onclick="selectPlatform('desktop')">
-      <div class="platform-icon">💻</div><div class="platform-name">Ordinateur</div>
+      <div class="platform-icon">PC</div><div class="platform-name">Ordinateur</div>
     </div>
   </div>
 </div>
@@ -42,8 +42,8 @@
   <div class="nf-header">
     <div class="nf-logo">VORTEX</div>
     <div class="nf-right">
-      <button class="nf-icon-btn" onclick="playRandom()" title="Aléatoire">🎲</button>
-      <button class="nf-icon-btn" onclick="openSearch()" title="Rechercher">🔍</button>
+      <button class="nf-icon-btn" onclick="playRandom()" title="Aleatoire">R</button>
+      <button class="nf-icon-btn" onclick="openSearch()" title="Rechercher">S</button>
       <div class="nf-avatar" id="nfAvatar" onclick="openAccount()" title="Compte">V</div>
     </div>
   </div>
@@ -51,11 +51,11 @@
   <div class="nf-hero">
     <div class="nf-hero-content">
       <div class="nf-hero-badge">EN VEDETTE</div>
-      <h1>Héros fragile</h1>
-      <p>Un élève brillant mais physiquement fragile affronte la violence scolaire avec intelligence et de nouveaux alliés.</p>
+      <h1>Heros fragile</h1>
+      <p>Un eleve brillant mais physiquement fragile affronte la violence scolaire avec intelligence et de nouveaux allies.</p>
       <div class="nf-buttons">
-        <button class="nf-btn nf-btn-play" onclick="play(200709, 'Heros fragile', 'tv', 1, 1)">▶ Lecture</button>
-        <button class="nf-btn nf-btn-info" onclick="openDetails(200709, 'tv')">ℹ Infos</button>
+        <button class="nf-btn nf-btn-play" onclick="play(200709, 'Heros fragile', 'tv', 1, 1)">Lecture</button>
+        <button class="nf-btn nf-btn-info" onclick="openDetails(200709, 'tv')">Infos</button>
       </div>
     </div>
   </div>
@@ -66,7 +66,7 @@
 <div class="search-overlay" id="searchOverlay">
   <div class="search-header">
     <input class="search-input" id="searchInput" placeholder="Titres, genres..." oninput="doSearch(this.value)" />
-    <button class="search-close" onclick="closeSearch()">✕</button>
+    <button class="search-close" onclick="closeSearch()">X</button>
   </div>
   <div class="search-results-grid" id="searchResults"></div>
 </div>
@@ -74,18 +74,18 @@
 <div class="details-modal" id="detailsModal">
   <div class="dm-backdrop">
     <img id="dmBackdropImg" alt="" />
-    <button class="dm-close" onclick="closeDetails()">✕</button>
+    <button class="dm-close" onclick="closeDetails()">X</button>
   </div>
   <div class="dm-content">
     <h1 class="dm-title" id="dmTitle"></h1>
     <div class="dm-meta" id="dmMeta"></div>
     <p class="dm-overview" id="dmOverview"></p>
     <div class="dm-actions">
-      <button class="dm-btn-play" id="dmPlayBtn">▶ Lecture</button>
-      <button class="dm-btn-fav" id="dmFavBtn" onclick="toggleCurrentFavorite()">♡ Ma Liste</button>
+      <button class="dm-btn-play" id="dmPlayBtn">Lecture</button>
+      <button class="dm-btn-fav" id="dmFavBtn" onclick="toggleCurrentFavorite()">Ma Liste</button>
     </div>
     <div id="dmTvSection" style="display:none;">
-      <div class="dm-section-title">Épisodes</div>
+      <div class="dm-section-title">Episodes</div>
       <div class="dm-seasons" id="dmSeasons"></div>
       <div class="dm-episodes" id="dmEpisodes"></div>
     </div>
@@ -100,21 +100,21 @@
   <div class="player-header">
     <div class="player-title" id="playerTitle">Lecture...</div>
     <select class="player-source-select" id="playerSource" onchange="changeSource()">
-        <option value="vidsrc_to">VidSrc.to ★</option>
-        <option value="vidsrc_me">VidSrc.me ★</option>
-        <option value="vidsrc_net">VidSrc.net ★</option>
-        <option value="embedsu">Embed.su ★</option>
-        <option value="2embed">2Embed ★</option>
-        <option value="vidlink">VidLink ★</option>
-        <option value="autoembed">AutoEmbed ★</option>
+        <option value="vidsrc_to">VidSrc.to</option>
+        <option value="vidsrc_me">VidSrc.me</option>
+        <option value="vidsrc_net">VidSrc.net</option>
+        <option value="embedsu">Embed.su</option>
+        <option value="2embed">2Embed</option>
+        <option value="vidlink">VidLink</option>
+        <option value="autoembed">AutoEmbed</option>
         <option value="vidsrc_pm">VidSrc.pm</option>
         <option value="nontongo">Nontongo</option>
         <option value="vidjoy">VidJoy</option>
         <option value="primewire">PrimeWire</option>
         <option value="multiembed">MultiEmbed</option>
     </select>
-    <button class="player-btn" onclick="toggleFullscreen()" title="Plein écran">⛶</button>
-    <button class="player-btn" onclick="closePlayer()" title="Fermer">✕</button>
+    <button class="player-btn" onclick="toggleFullscreen()" title="Plein ecran">FS</button>
+    <button class="player-btn" onclick="closePlayer()" title="Fermer">X</button>
   </div>
   <div style="position:relative; flex:1; display:flex; flex-direction:column;">
     <iframe id="playerFrame"
@@ -132,19 +132,19 @@
     <form id="authLoginForm">
       <input id="authUser" type="text" required placeholder="Nom d'utilisateur" autocomplete="username" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff"/>
       <input id="authPass" type="password" required placeholder="Mot de passe" autocomplete="current-password" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff"/>
-      <input id="authName" type="text" placeholder="Nom affiché (inscription)" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff;display:none"/>
+      <input id="authName" type="text" placeholder="Nom affiche (inscription)" style="width:100%;margin-bottom:10px;padding:12px;border-radius:8px;border:1px solid #333;background:#222;color:#fff;display:none"/>
       <p id="authErr" style="color:#ff9f0a;font-size:.8rem;min-height:1.2em"></p>
       <button type="submit" style="width:100%;padding:12px;border-radius:6px;background:#e50914;color:#fff;font-weight:700;margin-top:6px">Continuer</button>
     </form>
     <p style="margin-top:14px;font-size:.8rem;color:#888;text-align:center">
-      <button type="button" id="authToggleMode" style="background:none;color:#fff;text-decoration:underline;font-size:.8rem">Créer un compte</button>
+      <button type="button" id="authToggleMode" style="background:none;color:#fff;text-decoration:underline;font-size:.8rem">Creer un compte</button>
       · <button type="button" id="authCloseBtn" style="background:none;color:#888;font-size:.8rem">Plus tard</button>
     </p>
   </div>
 </div>
 
 <div id="cookieBar" style="display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9600;width:min(480px,92%);background:rgba(20,20,20,.92);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;align-items:center;justify-content:space-between;gap:12px">
-  <p style="font-size:.78rem;color:#ccc;margin:0">Cookies pour préférences et session compte.</p>
+  <p style="font-size:.78rem;color:#ccc;margin:0">Cookies pour preferences et session compte.</p>
   <div style="display:flex;gap:8px;flex-shrink:0">
     <button type="button" id="cookieReject" style="padding:8px 12px;border-radius:999px;background:transparent;border:1px solid #444;color:#fff;font-size:.75rem">Refuser</button>
     <button type="button" id="cookieAccept" style="padding:8px 12px;border-radius:999px;background:#fff;color:#000;font-weight:700;font-size:.75rem">OK</button>
@@ -167,6 +167,7 @@
 <script src="js/catalog-extra.js"></script>
 <script src="js/movie-night.js"></script>
 <script src="js/top10-fix.js"></script>
+<script src="js/ux-boost.js"></script>
 <script src="js/auth-fix.js"></script>
 <script src="js/promo-account.js"></script>
 </body>
