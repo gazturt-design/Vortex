@@ -1,4 +1,4 @@
-/** Hero carousel — fondu 10s, sans +18, cultes inclus */
+/** Hero carousel - fondu 10s, sans +18, cultes inclus */
 (function () {
   const KEY = "1f54bd990f1cdfb230adb312546d765d";
   const IMG = "https://image.tmdb.org/t/p/w500";
@@ -123,9 +123,9 @@
     const playBtn = document.querySelector(".nf-btn-play");
     const infoBtn = document.querySelector(".nf-btn-info");
     const apply = () => {
-      if (badge) badge.textContent = (slide.type === "tv" ? "SÉRIE" : "FILM") + (slide.year ? " \u00b7 " + slide.year : "") + (slide.vote ? " \u00b7 \u2605 " + Number(slide.vote).toFixed(1) : "");
+      if (badge) badge.textContent = (slide.type === "tv" ? "SERIE" : "FILM") + (slide.year ? " \u00b7 " + slide.year : "") + (slide.vote ? " \u00b7 \u2605 " + Number(slide.vote).toFixed(1) : "");
       if (h1) h1.textContent = slide.title;
-      if (p) p.textContent = slide.overview || "Découvre ce titre sur Vortex.";
+      if (p) p.textContent = slide.overview || "Decouvre ce titre sur Vortex.";
       if (playBtn) playBtn.onclick = () => play(slide.id, slide.title, slide.type, 1, 1, slide.poster);
       if (infoBtn) infoBtn.onclick = () => openDetails(slide.id, slide.type);
     };
@@ -169,6 +169,10 @@
     L.active = L.active === "a" ? "b" : "a";
     setContent(slide, true);
     restartProgress();
+    try {
+      window.__vortexHeroSlide = slide;
+      window.dispatchEvent(new CustomEvent("vortex:hero-slide", { detail: slide }));
+    } catch (e) {}
     try { L.hero.style.setProperty("--hero-bg", `url('${slide.backdrop}')`); } catch (e) {}
   }
 
@@ -208,7 +212,7 @@
   }
 
   async function fillCultRows() {
-    const box = ensureRow("row-cultes", "\ud83c\udfc6 S\u00e9ries & films cultes");
+    const box = ensureRow("row-cultes", "Series & films cultes");
     if (!box) return;
     for (const p of PINNED.slice(0, 22)) {
       const data = await tmdb(`/${p.type}/${p.id}`);
