@@ -73,6 +73,19 @@ const Auth = {
     };
   },
 
+  _friendlyError(msg) {
+    const m = String(msg || "").toLowerCase();
+    if (/already\s*registered|user\s*already|email\s*already|already\s*been\s*registered/.test(m))
+      return "Ce pseudo existe déjà — utilise Connexion (pas Créer un compte).";
+    if (/invalid\s*login|invalid\s*credentials|wrong\s*password/.test(m))
+      return "Pseudo ou mot de passe incorrect.";
+    if (/email\s*not\s*confirmed|confirm/.test(m))
+      return "E-mail non confirmé. Dans Supabase : Auth → Providers → Email → désactive Confirm email.";
+    if (/rate\s*limit|too\s*many/.test(m))
+      return "Trop d'essais — attends une minute.";
+    return msg || "Erreur de connexion.";
+  },
+
   async register(username, password, displayName) {
     username = String(username || "").trim();
     displayName = String(displayName || username).trim();
@@ -92,7 +105,20 @@ const Auth = {
         },
       },
     });
-    if (error) return { ok: false, error: error.message };
+
+    if (error) {
+      const m = String(error.message || "").toLowerCase();
+      if (/already\s*registered|user\s*already|email\s*already|already\s*been\s*registered/.test(m)) {
+        const loginRes = await this.login(username, password);
+        if (loginRes.ok) return { ...loginRes, recovered: true };
+        return {
+          ok: false,
+          error: "Ce pseudo existe déjà. Passe en Connexion et entre le bon mot de passe.",
+          exists: true,
+        };
+      }
+      return { ok: false, error: this._friendlyError(error.message) };
+    }
 
     if (data.session?.user) {
       this._user = this._mapUser(data.session.user, data.session);
@@ -101,11 +127,21 @@ const Auth = {
       await this._syncServerCookie(data.session.access_token);
       return { ok: true, user: this._user };
     }
+    if (data.user && !data.session) {
+      const loginRes = await this.login(username, password);
+      if (loginRes.ok) return loginRes;
+      return {
+        ok: true,
+        user: null,
+        needsConfirm: true,
+        message: "Compte créé. Désactive la confirmation e-mail dans Supabase (Auth → Providers → Email).",
+      };
+    }
     return {
       ok: true,
       user: null,
       needsConfirm: true,
-      message: "Compte créé. Désactive la confirmation e-mail dans Supabase (Auth → Providers → Email).",
+      message: "Compte créé. Si la confirmation e-mail est active sur Supabase, désactive-la (Auth → Providers → Email).",
     };
   },
 
@@ -117,11 +153,11 @@ const Auth = {
 
     const sb = this.client();
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return { ok: false, error: error.message };
+    if (error) return { ok: false, error: this._friendlyError(error.message) };
     this._user = this._mapUser(data.user, data.session);
     Cookie.set("vx_uid", this._user.id, 30);
     Cookie.set("vx_user", this._user.username, 30);
-    await this._syncServerCookie(data.session.access_token);
+    await this._syncServerCookie(data.session?.access_token);
     return { ok: true, user: this._user };
   },
 
