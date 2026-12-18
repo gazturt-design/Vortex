@@ -73,7 +73,9 @@
     }
     const hero = document.querySelector(".nf-hero");
     if (hero && data.backdrop_path) {
-      hero.style.backgroundImage = `linear-gradient(to top, #141414 0%, transparent 50%), url(${IMG_BIG}${data.backdrop_path})`;
+      const url = `url(${IMG_BIG}${data.backdrop_path})`;
+      hero.style.setProperty("--hero-bg", url);
+      hero.style.backgroundImage = `linear-gradient(to top, #141414 0%, transparent 50%), ${url}`;
       hero.style.backgroundSize = "cover";
       hero.style.backgroundPosition = "center top";
     }
