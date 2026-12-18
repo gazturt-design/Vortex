@@ -108,6 +108,8 @@ button { font-family: inherit; border: none; cursor: pointer; }
 .player-source-select { background: #222; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.72rem; max-width: 180px; min-height: 44px; }
 .player-btn { background: rgba(255,255,255,0.1); color: #fff; padding: 8px 12px; border-radius: 8px; min-height: 40px; }
 #playerFrame { flex: 1; width: 100%; border: 0; background: #000; }
-.ad-shield { display: none; }
-.ad-shield.enabled { display: block; position: absolute; pointer-events: none; }
+.ad-shield,
+.ad-shield.enabled,
+.ad-shield-layer,
+.ad-shield-note { display: none !important; pointer-events: none !important; }
 body.tv-mode .nf-card { width: 160px; }
