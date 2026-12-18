@@ -102,22 +102,16 @@
     <select class="player-source-select" id="playerSource" onchange="changeSource()">
         <option value="vidsrc_to">VidSrc.to ★</option>
         <option value="vidsrc_me">VidSrc.me ★</option>
+        <option value="vidsrc_net">VidSrc.net ★</option>
+        <option value="embedsu">Embed.su ★</option>
         <option value="2embed">2Embed ★</option>
         <option value="vidlink">VidLink ★</option>
-        <option value="nontongo">Nontongo ★</option>
         <option value="autoembed">AutoEmbed ★</option>
-        <option value="vidsrc_pm">VidSrc.pm ★</option>
-        <option value="vidsrc_rip">VidSrc.rip ★</option>
-        <option value="embedsu">Embed.su ★</option>
-        <option value="vidsrc_nl">VidSrc.nl ★</option>
-        <option value="hexawatch">HexaWatch</option>
-        <option value="primewire">PrimeWire</option>
+        <option value="vidsrc_pm">VidSrc.pm</option>
+        <option value="nontongo">Nontongo</option>
         <option value="vidjoy">VidJoy</option>
-        <option value="filemoon">Filemoon</option>
-        <option value="vidsrc_net">VidSrc.net</option>
-        <option value="vidsrc_cc">VidSrc.cc</option>
+        <option value="primewire">PrimeWire</option>
         <option value="multiembed">MultiEmbed</option>
-        <option value="peachify">Peachify</option>
     </select>
     <button class="player-btn" onclick="toggleFullscreen()" title="Plein écran">⛶</button>
     <button class="player-btn" onclick="closePlayer()" title="Fermer">✕</button>
@@ -126,7 +120,7 @@
     <iframe id="playerFrame"
       allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-read; clipboard-write"
       allowfullscreen
-      referrerpolicy="no-referrer"
+      referrerpolicy="origin"
       loading="eager"></iframe>
   </div>
 </div>
@@ -167,8 +161,7 @@
 <script src="js/nf-app.js"></script>
 <script src="js/players-stable.js"></script>
 <script src="js/no-adshield.js"></script>
-<script src="js/players-extra.js"></script>
-<script src="js/sources-rank.js"></script>
+<script src="js/players-fix.js"></script>
 <script src="js/animesama.js"></script>
 <script src="js/featured-hero.js"></script>
 <script src="js/auth-fix.js"></script>
