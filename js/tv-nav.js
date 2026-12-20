@@ -1,4 +1,4 @@
-/** TV Navigation - Netflix-smooth focus aura */
+/** TV Navigation - webOS GPU-safe focus */
 (function () {
   var FOCUSABLE = '.nf-card, .nf-card-wide, .nf-card-top, .nf-btn, .nf-icon-btn, .nf-avatar, .vx-genre-chip, .vx-mood-chip, .vx-dur-chip, .platform-card, .dm-btn-play, .dm-btn-fav, .dm-season-btn, .dm-episode, .player-btn, .vx-skip-btn, .vx-next-ep, .vx-broken-btn, .vx-queue-btn, .vx-resume-fab, .player-source-select';
   var enabled = false;
@@ -9,7 +9,14 @@
     if (document.getElementById('tvNavCss')) return;
     var s = document.createElement('style');
     s.id = 'tvNavCss';
-    s.textContent = 'body.tv-mode{cursor:none}body.tv-mode *:focus{outline:none}body.tv-mode .nf-card,body.tv-mode .nf-card-wide,body.tv-mode .nf-card-top,body.tv-mode .nf-btn,body.tv-mode .nf-icon-btn,body.tv-mode .nf-avatar,body.tv-mode .vx-genre-chip,body.tv-mode .vx-mood-chip,body.tv-mode .vx-dur-chip,body.tv-mode .platform-card,body.tv-mode .dm-btn-play,body.tv-mode .dm-btn-fav,body.tv-mode .dm-season-btn,body.tv-mode .dm-episode,body.tv-mode .player-btn,body.tv-mode .vx-skip-btn,body.tv-mode .vx-next-ep,body.tv-mode .vx-broken-btn,body.tv-mode .vx-queue-btn,body.tv-mode .player-source-select{transition:transform .28s cubic-bezier(.22,1,.36,1),box-shadow .28s cubic-bezier(.22,1,.36,1),filter .28s cubic-bezier(.22,1,.36,1),opacity .2s ease!important;will-change:transform,box-shadow;transform:scale(1) translateZ(0);box-shadow:0 0 0 0 transparent}body.tv-mode .tv-focus{outline:none!important;position:relative;z-index:30!important;transform:scale(1.1) translateZ(0)!important;filter:brightness(1.08) saturate(1.06);border-radius:12px;box-shadow:0 0 0 3px rgba(255,255,255,.98),0 0 0 7px rgba(255,255,255,.22),0 0 32px 8px rgba(255,255,255,.42),0 18px 44px rgba(0,0,0,.55)!important}body.tv-mode .nf-card.tv-focus,body.tv-mode .nf-card-wide.tv-focus,body.tv-mode .nf-card-top.tv-focus{transform:scale(1.14) translateZ(0)!important;box-shadow:0 0 0 3px #fff,0 0 0 9px rgba(255,255,255,.2),0 0 40px 10px rgba(255,255,255,.38),0 22px 52px rgba(0,0,0,.62)!important}body.tv-mode .nf-btn.tv-focus,body.tv-mode .dm-btn-play.tv-focus,body.tv-mode .dm-btn-fav.tv-focus{transform:scale(1.07) translateZ(0)!important;box-shadow:0 0 0 3px #fff,0 0 26px rgba(255,255,255,.48)!important}body.tv-mode .vx-genre-chip.tv-focus,body.tv-mode .vx-mood-chip.tv-focus,body.tv-mode .vx-dur-chip.tv-focus,body.tv-mode .platform-card.tv-focus{transform:scale(1.08) translateZ(0)!important;box-shadow:0 0 0 3px #fff,0 0 22px rgba(255,255,255,.4)!important}body.tv-mode .nf-cards:has(.tv-focus) > *:not(.tv-focus){opacity:.72;transform:scale(.96) translateZ(0)}body.tv-mode .nf-cards > *{transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .28s ease,box-shadow .28s cubic-bezier(.22,1,.36,1)!important}body.tv-mode .nf-cards{scroll-behavior:smooth}body.tv-mode .nf-row{scroll-margin:130px}body.tv-mode .nf-card.tv-focus .nf-card-overlay{opacity:1!important}body.tv-mode .tv-hint{position:fixed;right:18px;bottom:18px;z-index:8500;background:rgba(20,20,28,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(16px);color:#ddd;font-size:.72rem;padding:10px 12px;border-radius:12px;line-height:1.45;pointer-events:none;opacity:.85}body.tv-mode .tv-hint b{color:#fff}body.tv-mode .nf-icon-btn,body.tv-mode .player-btn{min-width:48px;min-height:48px}body.tv-mode .nf-card{width:200px}body.tv-mode .nf-header{height:72px}@keyframes tvAuraIn{0%{box-shadow:0 0 0 0 rgba(255,255,255,0)}40%{box-shadow:0 0 0 4px rgba(255,255,255,1),0 0 28px 10px rgba(255,255,255,.5)}100%{box-shadow:0 0 0 3px #fff,0 0 0 9px rgba(255,255,255,.2),0 0 40px 10px rgba(255,255,255,.38),0 22px 52px rgba(0,0,0,.62)}}body.tv-mode .tv-focus.tv-focus-anim{animation:tvAuraIn .32s cubic-bezier(.22,1,.36,1) both}';
+    s.textContent =
+      'body.tv-mode{cursor:none}' +
+      'body.tv-mode *:focus{outline:none}' +
+      'body.tv-mode .tv-focus{outline:3px solid #fff!important;outline-offset:4px!important;z-index:40!important}' +
+      'body.tv-mode .nf-cards{scroll-behavior:auto}' +
+      'body.tv-mode .nf-card{width:140px}' +
+      'body.tv-mode .nf-icon-btn,body.tv-mode .player-btn{min-width:48px;min-height:48px}' +
+      'body.tv-mode .nf-header{height:72px}';
     document.head.appendChild(s);
   }
 
@@ -28,22 +35,24 @@
   }
   function scrollRowTo(el) {
     var row = el.closest('.nf-cards');
-    if (!row) { el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); return; }
+    if (!row) {
+      el.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
+      return;
+    }
     var rowRect = row.getBoundingClientRect();
     var elRect = el.getBoundingClientRect();
     var offset = elRect.left - rowRect.left - (rowRect.width / 2 - elRect.width / 2);
-    row.scrollBy({ left: offset, behavior: 'smooth' });
+    row.scrollBy({ left: offset, behavior: 'auto' });
     var top = el.getBoundingClientRect().top;
-    if (top < 100 || top > innerHeight - 140) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    if (top < 100 || top > innerHeight - 140) {
+      el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+    }
   }
   function setFocus(el, scroll) {
     if (!el || el === focusEl) return;
-    if (focusEl) focusEl.classList.remove('tv-focus', 'tv-focus-anim');
+    if (focusEl) focusEl.classList.remove('tv-focus');
     focusEl = el;
     el.classList.add('tv-focus');
-    el.classList.remove('tv-focus-anim');
-    void el.offsetWidth;
-    el.classList.add('tv-focus-anim');
     try { el.setAttribute('tabindex', '0'); el.focus({ preventScroll: true }); } catch (e) {}
     if (scroll !== false) scrollRowTo(el);
   }
@@ -111,16 +120,11 @@
     }
     return best;
   }
-  function ensureHint() {
-    if (!isTv() || document.getElementById('tvHint')) return;
-    var h = document.createElement('div'); h.id = 'tvHint'; h.className = 'tv-hint';
-    h.innerHTML = '<b>\u2191\u2193\u2190\u2192</b> naviguer \u00b7 <b>OK</b> ouvrir \u00b7 <b>Retour</b> fermer';
-    document.body.appendChild(h);
-    setTimeout(function () { h.style.opacity = '0'; setTimeout(function () { h.remove(); }, 500); }, 4500);
-  }
   function bootstrapFocus() {
     if (!isTv()) return;
-    enabled = true; document.body.classList.add('tv-mode'); css(); ensureHint();
+    enabled = true;
+    document.body.classList.add('tv-mode');
+    css();
     setTimeout(function () {
       var first = candidates()[0] || document.querySelector('.nf-btn-play, .platform-card, .nf-card');
       if (first) setFocus(first);
@@ -138,9 +142,13 @@
     var isEnter = key === 'Enter' || key === ' ' || code === 13 || code === 23 || key === 'Select';
     var isBack = key === 'Escape' || key === 'Backspace' || code === 27 || code === 10009 || key === 'BrowserBack';
     if (!(isUp || isDown || isLeft || isRight || isEnter || isBack)) return;
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault();
+    e.stopPropagation();
     if ((isUp || isDown || isLeft || isRight) && moving) return;
-    if (isUp || isDown || isLeft || isRight) { moving = true; setTimeout(function () { moving = false; }, 90); }
+    if (isUp || isDown || isLeft || isRight) {
+      moving = true;
+      setTimeout(function () { moving = false; }, 120);
+    }
 
     var playerOpen = document.getElementById('playerOverlay') && document.getElementById('playerOverlay').classList.contains('active');
     var detailsOpen = document.getElementById('detailsModal') && document.getElementById('detailsModal').classList.contains('active');
@@ -185,12 +193,17 @@
   function watchPlatform() {
     var obs = new MutationObserver(function () {
       if (isTv() && !enabled) bootstrapFocus();
-      if (!isTv() && enabled) { enabled = false; if (focusEl) focusEl.classList.remove('tv-focus', 'tv-focus-anim'); focusEl = null; }
+      if (!isTv() && enabled) {
+        enabled = false;
+        if (focusEl) focusEl.classList.remove('tv-focus');
+        focusEl = null;
+      }
     });
     obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   function patchSelect() {
-    if (window.__tvNavPatched) return; window.__tvNavPatched = true;
+    if (window.__tvNavPatched) return;
+    window.__tvNavPatched = true;
     var prev = window.selectPlatform;
     if (typeof prev === 'function') {
       window.selectPlatform = function (p) {
@@ -201,7 +214,9 @@
     }
   }
   function boot() {
-    css(); patchSelect(); watchPlatform();
+    css();
+    patchSelect();
+    watchPlatform();
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('mouseover', onPointer, true);
     if (isTv()) bootstrapFocus();
