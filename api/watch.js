@@ -14,11 +14,12 @@ const ALLOW = [
   "filemoon.sx", "voe.sx", "rabbitstream.net", "megacloud.tv", "megacloud.blog",
   "hexawatch.cc", "www.primewire.tf", "primewire.tf", "vidjoy.pro",
   "embedwish.com", "streamwish.to", "player.vidplus.to", "vidplus.to",
-  "moviesapi.club", "cdn.jsdelivr.net", "raw.githubusercontent.com",
+  "moviesapi.club", "player.smashy.stream", "smashy.stream",
+  "cdn.jsdelivr.net", "raw.githubusercontent.com",
   "shadowlandscdn.net", "cloudnestra.com", "1cloud.net",
 ];
 
-const AD_HOST_RE = /googlesyndication|doubleclick|googletag|googleadservices|adservice|propeller|popads|popcash|adsterra|exoclick|adnxs|amazon-adsystem|taboola|outbrain|mgid|pagead2/i;
+const AD_HOST_RE = /googlesyndication|doubleclick|googletag|googleadservices|adservice|propeller|popads|popcash|adsterra|exoclick|adnxs|amazon-adsystem|taboola|outbrain|mgid|pagead2|adsystem|advert|bannerads|trafficjunky|juicyads|clickadu|hilltopads|adcash|openx|pubmatic|rubiconproject|moatads|scorecardresearch|quantserve|adsrvr|bidswitch|casalemedia|creativecdn|adform|smartadserver|criteo|hotjar|fullstory/i;
 
 function hostOk(host) {
   const h = String(host || "").toLowerCase();
@@ -76,6 +77,7 @@ function rewriteHtml(html, pageUrl) {
 
   const inject = `<script>(function(){
 var ORIGIN=${JSON.stringify(origin)};
+var AD=/googlesyndication|doubleclick|propeller|popads|adsterra|exoclick|adnxs|amazon-adsystem|taboola|pagead2|adsystem|juicyads|clickadu/i;
 function abs(u){try{return new URL(u,ORIGIN).href}catch(e){return u}}
 function px(u){
   if(!u||typeof u!=="string")return u;
@@ -84,14 +86,14 @@ function px(u){
   try{
     var a=abs(u);
     if(!/^https?:/i.test(a))return u;
-    if(/googlesyndication|doubleclick|propeller|popads|adsterra/i.test(a))return "about:blank";
+    if(AD.test(a))return "about:blank";
     return "/api/resource?d="+encodeURIComponent(btoa(unescape(encodeURIComponent(a))));
   }catch(e){return u}
 }
+try{window.open=function(){return null}}catch(e){}
 try{var F=window.fetch;window.fetch=function(input,init){try{if(typeof input==="string")input=px(input);else if(input&&input.url){input=new Request(px(input.url),input)}}catch(e){}return F.call(this,input,init)}}catch(e){}
 try{var X=window.XMLHttpRequest;var open=X.prototype.open;X.prototype.open=function(method,url){try{if(typeof url==="string")url=px(url)}catch(e){}return open.apply(this,arguments)}}catch(e){}
 try{var SA=Element.prototype.setAttribute;Element.prototype.setAttribute=function(name,val){if(name&&/^(src|href)$/i.test(name)&&typeof val==="string")val=px(val);return SA.call(this,name,val)}}catch(e){}
-try{window.open=function(){return null}}catch(e){}
 })();</script>`;
 
   if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, inject + "</head>");
@@ -117,7 +119,7 @@ export default async function handler(req, res) {
     if (!["http:", "https:"].includes(url.protocol)) return res.status(400).send("proto");
     if (!hostOk(url.hostname)) return res.status(403).send("deny " + url.hostname);
 
-    const srcAttr = url.toString().replace(/"/g, """).replace(/</g, "");
+    const srcAttr = url.toString().replace(/"/g, "&quot;").replace(/</g, "");
 
     if (mode === "shell" || mode === "soft") {
       const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/><meta name="referrer" content="origin"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Vortex</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;position:fixed;inset:0;width:100%;height:100%}</style></head><body><iframe src="${srcAttr}" allow="autoplay;encrypted-media;picture-in-picture;fullscreen" allowfullscreen referrerpolicy="origin"></iframe></body></html>`;

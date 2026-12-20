@@ -1,0 +1,92 @@
+/* Fluid motion — disabled automatically in body.tv-mode via tv-perf */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.tv-mode) .nf-card,
+  body:not(.tv-mode) .nf-card-wide,
+  body:not(.tv-mode) .nf-card-top,
+  body:not(.tv-mode) .nf-btn,
+  body:not(.tv-mode) .nf-icon-btn,
+  body:not(.tv-mode) .platform-card,
+  body:not(.tv-mode) .dm-btn-play,
+  body:not(.tv-mode) .dm-btn-fav,
+  body:not(.tv-mode) .dm-season-btn,
+  body:not(.tv-mode) .dm-episode,
+  body:not(.tv-mode) .vx-genre-chip,
+  body:not(.tv-mode) .vx-mood-chip {
+    transition:
+      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.35s ease,
+      background 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  body:not(.tv-mode) .nf-card:hover {
+    transform: translateY(-10px) scale(1.05);
+    z-index: 12;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  body:not(.tv-mode) .nf-card-wide:hover {
+    transform: translateY(-8px) scale(1.03);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+  }
+
+  body:not(.tv-mode) .nf-card-top:hover .nf-top-img {
+    transform: translateY(-8px) scale(1.05);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+  }
+
+  body:not(.tv-mode) .nf-btn:hover {
+    transform: scale(1.04);
+  }
+
+  body:not(.tv-mode) .nf-btn:active,
+  body:not(.tv-mode) .nf-card:active {
+    transform: scale(0.98);
+  }
+
+  body:not(.tv-mode) .nf-app.revealed {
+    animation: vxFadeIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  body:not(.tv-mode) .nf-row {
+    animation: vxRowIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  body:not(.tv-mode) .nf-row:nth-child(1) { animation-delay: 0.02s; }
+  body:not(.tv-mode) .nf-row:nth-child(2) { animation-delay: 0.05s; }
+  body:not(.tv-mode) .nf-row:nth-child(3) { animation-delay: 0.08s; }
+  body:not(.tv-mode) .nf-row:nth-child(4) { animation-delay: 0.11s; }
+  body:not(.tv-mode) .nf-row:nth-child(5) { animation-delay: 0.14s; }
+
+  body:not(.tv-mode) .details-modal.active {
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body:not(.tv-mode) .search-overlay.active {
+    transition: opacity 0.35s ease;
+  }
+
+  body:not(.tv-mode) .player-overlay.active {
+    animation: vxFadeIn 0.3s ease both;
+  }
+
+  body:not(.tv-mode) .nf-card-overlay {
+    transition: opacity 0.35s ease;
+  }
+
+  body:not(.tv-mode) .nf-cards {
+    scroll-behavior: smooth;
+  }
+}
+
+@keyframes vxFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes vxRowIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
