@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#000000">
   <title>Vortex - Streaming</title>
   <link rel="stylesheet" href="css/nf.css" />
+  <link rel="stylesheet" href="css/motion.css" />
 </head>
 <body>
 
@@ -103,15 +104,20 @@
         <option value="vidsrc_to">VidSrc.to</option>
         <option value="vidsrc_me">VidSrc.me</option>
         <option value="vidsrc_net">VidSrc.net</option>
+        <option value="vidsrc_pm">VidSrc.pm</option>
+        <option value="vidsrc_cc">VidSrc.cc</option>
         <option value="embedsu">Embed.su</option>
         <option value="2embed">2Embed</option>
         <option value="vidlink">VidLink</option>
         <option value="autoembed">AutoEmbed</option>
-        <option value="vidsrc_pm">VidSrc.pm</option>
         <option value="nontongo">Nontongo</option>
         <option value="vidjoy">VidJoy</option>
         <option value="primewire">PrimeWire</option>
         <option value="multiembed">MultiEmbed</option>
+        <option value="moviesapi">MoviesAPI</option>
+        <option value="vidplus">VidPlus</option>
+        <option value="smashystream">Smashy</option>
+        <option value="superembed">SuperEmbed</option>
     </select>
     <button class="player-btn" onclick="toggleFullscreen()" title="Plein ecran">FS</button>
     <button class="player-btn" onclick="closePlayer()" title="Fermer">X</button>
@@ -146,7 +152,7 @@
 <div id="cookieBar" style="display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9600;width:min(480px,92%);background:rgba(20,20,20,.92);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;align-items:center;justify-content:space-between;gap:12px">
   <p style="font-size:.78rem;color:#ccc;margin:0">Cookies pour preferences et session compte.</p>
   <div style="display:flex;gap:8px;flex-shrink:0">
-    <button type="button" id="cookieReject" style="padding:8px 12px;border-radius:999px;background:transparent;border:1px solid #444;color:#fff;font-size:.75rem">Refuser</button>
+    <button type="button" id="cookieReject" style="padding:8px 12px;border-radius:999px;background:transparent;border:1px solid #444;color:#fff;font-size:.75rem">OK</button>
     <button type="button" id="cookieAccept" style="padding:8px 12px;border-radius:999px;background:#fff;color:#000;font-weight:700;font-size:.75rem">OK</button>
   </div>
 </div>
@@ -162,6 +168,7 @@
 <script src="js/liquid-glass.js"></script>
 <script src="js/tv-nav.js"></script>
 <script src="js/tv-perf.js"></script>
+<script src="js/adblock.js"></script>
 <script src="js/players-stable.js"></script>
 <script src="js/no-adshield.js"></script>
 <script src="js/players-fix.js"></script>
@@ -169,6 +176,8 @@
 <script src="js/featured-hero.js"></script>
 <script src="js/hero-preview.js"></script>
 <script src="js/catalog-extra.js"></script>
+<script src="js/catalog-boost.js"></script>
+<script src="js/source-health.js"></script>
 <script src="js/movie-night.js"></script>
 <script src="js/top10-fix.js"></script>
 <script src="js/ux-boost.js"></script>
