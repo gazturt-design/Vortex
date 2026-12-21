@@ -1,32 +1,18 @@
 /**
- * Vortex Player — lecteur exclusif pour tout le catalogue.
- * Intercepte play() et charge le shell Vortex (iframe same-origin /player.html).
+ * Vortex Player client — uses vidsrc-style embeds on same origin
+ * /embed/movie/{id}
+ * /embed/tv/{id}/{season}/{episode}
  */
 (function () {
-  var STYLE_ID = "vortexPlayerAppCss";
-
-  function ensureCss() {
-    if (document.getElementById(STYLE_ID)) return;
-    var l = document.createElement("link");
-    l.id = STYLE_ID;
-    l.rel = "stylesheet";
-    l.href = "css/vortex-player.css";
-    document.head.appendChild(l);
-  }
-
-  function playerUrl(id, title, type, season, ep) {
-    var q = new URLSearchParams({
-      id: String(id),
-      type: type || "movie",
-      s: String(season || 1),
-      e: String(ep || 1),
-      title: title || "",
-    });
-    return "/player.html?" + q.toString();
+  function embedUrl(id, type, season, ep) {
+    id = String(id);
+    if ((type || "movie") === "tv") {
+      return "/embed/tv/" + id + "/" + (season || 1) + "/" + (ep || 1);
+    }
+    return "/embed/movie/" + id;
   }
 
   function openVortexPlayer(id, title, type, season, ep, poster) {
-    ensureCss();
     type = type || "movie";
     season = season || 1;
     ep = ep || 1;
@@ -52,19 +38,19 @@
     }
     if (titleEl) {
       titleEl.textContent =
+        "Vortex Player · " +
         (title || "") +
         (type === "tv" ? " · S" + season + "E" + ep : "");
     }
-    if (sel) {
-      sel.style.display = "none";
-    }
+    if (sel) sel.style.display = "none";
 
-    // Hide legacy header buttons noise if any
-    var url = playerUrl(id, title, type, season, ep);
     if (frame) {
       frame.removeAttribute("sandbox");
-      frame.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
-      frame.src = url;
+      frame.setAttribute(
+        "allow",
+        "autoplay; fullscreen; encrypted-media; picture-in-picture"
+      );
+      frame.src = embedUrl(id, type, season, ep);
     }
 
     try {
@@ -94,48 +80,36 @@
   }
 
   function patch() {
-    // Always win over other player patches by re-applying
     window.play = function (id, title, type, season, ep, poster) {
       openVortexPlayer(id, title, type || "movie", season || 1, ep || 1, poster || "");
     };
-    window.closePlayer = function () {
-      closeVortexPlayer();
-    };
+    window.closePlayer = closeVortexPlayer;
     window.loadCurrentSource = function () {
       var p = window.currentPlayer;
       if (!p) return;
       openVortexPlayer(p.id, p.title, p.type, p.season, p.ep, p.poster);
     };
-    window.changeSource = function () {
-      /* sources gérées dans player.html */
-    };
-    window.tryNextSource = function () {
-      /* géré dans Vortex Player page */
-    };
+    window.changeSource = function () {};
+    window.tryNextSource = function () {};
+    window.getVortexEmbed = embedUrl;
     return true;
   }
-
-  window.addEventListener("message", function (ev) {
-    if (ev && ev.data && ev.data.type === "vortex-player-close") {
-      closeVortexPlayer();
-    }
-  });
 
   function boot(n) {
     n = n || 0;
     patch();
-    if (n < 25) setTimeout(function () { boot(n + 1); }, 400);
+    if (n < 30) setTimeout(function () { boot(n + 1); }, 400);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 30); });
-  } else setTimeout(boot, 30);
-  setTimeout(boot, 800);
-  setTimeout(boot, 2500);
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 20); });
+  } else setTimeout(boot, 20);
+  setTimeout(boot, 600);
+  setTimeout(boot, 2000);
 
   window.VortexPlayer = {
     open: openVortexPlayer,
     close: closeVortexPlayer,
-    url: playerUrl,
+    embed: embedUrl,
   };
 })();
