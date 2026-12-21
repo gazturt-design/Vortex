@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#000" />
+  <title>Vortex Player</title>
+  <link rel="stylesheet" href="css/vortex-player.css" />
+</head>
+<body class="vp-body">
+  <div class="vp-shell" id="vpShell">
+    <header class="vp-bar">
+      <div class="vp-brand">
+        <span class="vp-logo">VORTEX</span>
+        <span class="vp-name">Player</span>
+      </div>
+      <div class="vp-title" id="vpTitle">Chargement…</div>
+      <div class="vp-actions">
+        <select id="vpSource" class="vp-select" aria-label="Source"></select>
+        <button type="button" class="vp-btn" id="vpReload" title="Recharger">↻</button>
+        <button type="button" class="vp-btn" id="vpFs" title="Plein écran">⛶</button>
+        <button type="button" class="vp-btn vp-close" id="vpClose" title="Fermer">✕</button>
+      </div>
+    </header>
+    <div class="vp-stage">
+      <div class="vp-loading" id="vpLoading">
+        <div class="vp-spinner"></div>
+        <p>Vortex Player</p>
+        <span id="vpLoadText">Résolution des sources…</span>
+      </div>
+      <iframe
+        id="vpFrame"
+        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+        allowfullscreen
+        referrerpolicy="origin"
+      ></iframe>
+    </div>
+    <footer class="vp-foot">
+      <span id="vpMeta">—</span>
+      <span class="vp-hint">⚙ dans le flux = audio / sous-titres · change de source si 720p ou pubs</span>
+    </footer>
+  </div>
+  <script src="js/vortex-player-page.js"></script>
+</body>
+</html>
