@@ -1,16 +1,19 @@
 /**
  * État utilisateur ancré au compte Supabase.
  * Table: user_state — Fallback localStorage.
+ * 2026-12-21 : progress enrichi + collections
  */
 const Store = {
   _data: {
     watchlist: [],
     progress: {},
+    lists: {},           // collections custom { id: { name, items: [], t } }
     prefs: {
       autoplay: true,
       skipIntro: true,
       mangaMode: "scroll",
       lang: "fr",
+      preferQuality: "quality",
     },
     manga: {},
     profiles: [],
@@ -22,6 +25,11 @@ const Store = {
   async init(user) {
     this._userId = user?.id || null;
     if (!this._userId) {
+      // guest fallback
+      try {
+        const raw = localStorage.getItem("vx_state_guest");
+        if (raw) Object.assign(this._data, JSON.parse(raw));
+      } catch {}
       this._ready = true;
       return this._data;
     }
@@ -40,6 +48,7 @@ const Store = {
         if (!error && data) {
           this._data.watchlist = data.watchlist || [];
           this._data.progress = data.progress || {};
+          this._data.lists = data.lists || this._data.lists || {};
           this._data.prefs = { ...this._data.prefs, ...(data.prefs || {}) };
           this._data.manga = data.manga || {};
           this._data.profiles = data.profiles || [];
@@ -71,9 +80,9 @@ const Store = {
   },
 
   _persistLocal() {
-    if (!this._userId) return;
+    const key = this._userId ? "vx_state_" + this._userId : "vx_state_guest";
     try {
-      localStorage.setItem("vx_state_" + this._userId, JSON.stringify(this._data));
+      localStorage.setItem(key, JSON.stringify(this._data));
     } catch {}
   },
 
@@ -86,6 +95,7 @@ const Store = {
         user_id: this._userId,
         watchlist: this._data.watchlist,
         progress: this._data.progress,
+        lists: this._data.lists || {},
         prefs: this._data.prefs,
         manga: this._data.manga,
         profiles: this._data.profiles,
@@ -97,6 +107,7 @@ const Store = {
     }
   },
 
+  // ── Watchlist classique ──
   inList(id) {
     return this._data.watchlist.some((x) => String(x.id) === String(id));
   },
@@ -120,17 +131,24 @@ const Store = {
     return this._data.watchlist.slice();
   },
 
+  // ── Progress enrichi ──
   setProgress(payload) {
     const id = String(payload.id);
+    const prev = this._data.progress[id] || {};
     this._data.progress[id] = {
       id: payload.id,
-      title: payload.title,
-      type: payload.type,
-      poster: payload.poster || "",
-      season: payload.season || 1,
-      episode: payload.episode || 1,
-      pct: payload.pct || 0,
-      sourceIndex: payload.sourceIndex || 0,
+      title: payload.title || prev.title || "",
+      type: payload.type || prev.type || "movie",
+      poster: payload.poster || prev.poster || "",
+      season: payload.season != null ? payload.season : (prev.season || 1),
+      episode: payload.episode != null ? payload.episode : (prev.episode || 1),
+      pct: payload.pct != null ? payload.pct : (prev.pct || 0),
+      // nouvelles données
+      currentTime: payload.currentTime != null ? payload.currentTime : (prev.currentTime || 0),
+      duration: payload.duration != null ? payload.duration : (prev.duration || 0),
+      lastSource: payload.lastSource || prev.lastSource || "",
+      lastSourceLabel: payload.lastSourceLabel || prev.lastSourceLabel || "",
+      sourceIndex: payload.sourceIndex != null ? payload.sourceIndex : (prev.sourceIndex || 0),
       t: Date.now(),
     };
     this._upsert();
@@ -140,10 +158,70 @@ const Store = {
   },
   continueList(limit = 20) {
     return Object.values(this._data.progress)
+      .filter((p) => (p.pct || 0) > 2 && (p.pct || 0) < 95)
       .sort((a, b) => (b.t || 0) - (a.t || 0))
       .slice(0, limit);
   },
+  clearProgress(id) {
+    delete this._data.progress[String(id)];
+    this._upsert();
+  },
 
+  // ── Collections (listes custom) ──
+  lists() {
+    return { ...(this._data.lists || {}) };
+  },
+  async createList(name) {
+    name = String(name || "").trim().slice(0, 40);
+    if (!name) return null;
+    const id = "list_" + Date.now().toString(36);
+    if (!this._data.lists) this._data.lists = {};
+    this._data.lists[id] = { name, items: [], t: Date.now() };
+    await this._upsert();
+    return id;
+  },
+  async renameList(listId, name) {
+    if (!this._data.lists?.[listId]) return false;
+    this._data.lists[listId].name = String(name || "").trim().slice(0, 40);
+    this._data.lists[listId].t = Date.now();
+    await this._upsert();
+    return true;
+  },
+  async deleteList(listId) {
+    if (!this._data.lists?.[listId]) return false;
+    delete this._data.lists[listId];
+    await this._upsert();
+    return true;
+  },
+  async addToList(listId, item) {
+    if (!this._data.lists?.[listId]) return false;
+    const items = this._data.lists[listId].items;
+    if (items.some((x) => String(x.id) === String(item.id))) return true;
+    items.unshift({
+      id: item.id,
+      title: item.title,
+      type: item.type || "movie",
+      poster: item.poster || "",
+      t: Date.now(),
+    });
+    this._data.lists[listId].t = Date.now();
+    await this._upsert();
+    return true;
+  },
+  async removeFromList(listId, itemId) {
+    if (!this._data.lists?.[listId]) return false;
+    this._data.lists[listId].items = this._data.lists[listId].items.filter(
+      (x) => String(x.id) !== String(itemId)
+    );
+    this._data.lists[listId].t = Date.now();
+    await this._upsert();
+    return true;
+  },
+  listItems(listId) {
+    return (this._data.lists?.[listId]?.items || []).slice();
+  },
+
+  // ── Prefs ──
   prefs() {
     return this._data.prefs;
   },
