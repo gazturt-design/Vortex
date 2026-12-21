@@ -1,8 +1,5 @@
 /**
- * Continue watching intelligent
- * - Badge temps restant / position
- * - Reprend avec la dernière source qui a marché
- * - Row dédiée propre
+ * Continue watching — sans animations buggées
  */
 (function () {
   const IMG = "https://image.tmdb.org/t/p/w500";
@@ -10,7 +7,6 @@
   function formatTime(sec) {
     if (!sec || sec < 1) return "";
     const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
     if (m >= 60) {
       const h = Math.floor(m / 60);
       return h + "h" + String(m % 60).padStart(2, "0");
@@ -36,41 +32,34 @@
   function createContinueCard(p) {
     const div = document.createElement("div");
     div.className = "nf-card nf-card-wide vx-continue-card";
-    div.dataset.id = p.id;
+    div.dataset.id = String(p.id);
 
     const poster = p.poster
-      ? (p.poster.startsWith("http") ? p.poster : IMG + p.poster)
+      ? p.poster.startsWith("http")
+        ? p.poster
+        : IMG + p.poster
       : "";
     const title = p.title || "";
-    const pct = Math.min(95, Math.max(3, p.pct || 8));
+    const pct = Math.min(95, Math.max(3, Number(p.pct) || 8));
     const badge = badgeText(p);
     const epInfo =
       p.type === "tv" || p.type === "anime"
-        ? `S${p.season || 1}E${p.episode || 1}`
+        ? "S" + (p.season || 1) + "E" + (p.episode || 1)
         : "";
 
     div.innerHTML =
-      (poster ? `<img src="${poster}" alt="${title}" loading="lazy"/>` : "") +
-      `<div class="nf-progress" style="width:${pct}%"></div>` +
-      `<div class="vx-continue-badge">${badge}</div>` +
-      `<div class="nf-card-overlay">` +
-      `<div class="nf-card-title">${title}${epInfo ? " · " + epInfo : ""}</div>` +
-      (p.lastSourceLabel
-        ? `<div class="vx-continue-source">${p.lastSourceLabel}</div>`
+      (poster
+        ? '<img src="' + poster + '" alt="" loading="lazy" decoding="async"/>'
         : "") +
-      `</div>`;
+      '<div class="nf-progress" style="width:' + pct + '%"></div>' +
+      '<div class="vx-continue-badge">' + badge + "</div>" +
+      '<div class="nf-card-overlay">' +
+      '<div class="nf-card-title">' +
+      title +
+      (epInfo ? " · " + epInfo : "") +
+      "</div></div>";
 
-    div.onclick = () => {
-      // Reprend avec la dernière source qui a marché
-      const source = p.lastSource || null;
-      if (source && typeof window.changeSource === "function") {
-        // pré-sélectionne la source
-        const sel = document.getElementById("playerSource");
-        if (sel) {
-          const opt = [...sel.options].find((o) => o.value === source);
-          if (opt) sel.value = source;
-        }
-      }
+    div.onclick = function () {
       if (typeof window.play === "function") {
         window.play(
           p.id,
@@ -86,71 +75,88 @@
     return div;
   }
 
-  function renderContinueRow() {
-    const existing = document.getElementById("row-continue");
-    if (existing) existing.remove();
-
-    const list =
-      window.Store && Store.continueList
-        ? Store.continueList(12)
-        : [];
-
-    // fallback local history si Store vide
-    let items = list;
+  function collectItems() {
+    var items = [];
+    if (window.Store && Store.continueList) {
+      try {
+        items = Store.continueList(12) || [];
+      } catch (e) {}
+    }
     if (!items.length) {
       try {
-        const hist = JSON.parse(localStorage.getItem("vortex_history") || "[]");
-        items = hist.slice(0, 10).map((h) => ({
-          id: h.id,
-          title: h.title || h.name,
-          type: h.media_type || h.type || "movie",
-          poster: h.poster_path || h.poster || "",
-          pct: h.progress || 15,
-          season: h.season || 1,
-          episode: h.episode || 1,
-          t: h.t || Date.now(),
-        }));
-      } catch {}
+        var hist = JSON.parse(localStorage.getItem("vortex_history") || "[]");
+        items = hist.slice(0, 10).map(function (h) {
+          return {
+            id: h.id,
+            title: h.title || h.name,
+            type: h.media_type || h.type || "movie",
+            poster: h.poster_path || h.poster || "",
+            pct: h.progress || 15,
+            season: h.season || 1,
+            episode: h.episode || 1,
+            t: h.t || Date.now(),
+          };
+        });
+      } catch (e) {}
     }
-
-    if (!items.length) return;
-
-    const rows = document.getElementById("nfRows");
-    if (!rows) return;
-
-    const row = document.createElement("div");
-    row.className = "nf-row";
-    row.id = "row-continue";
-    row.innerHTML =
-      `<div class="nf-row-title">▶ Continuer à regarder</div>` +
-      `<div class="nf-cards" id="row-continue-cards"></div>`;
-
-    // insert juste après le hero / avant le reste
-    const first = rows.firstChild;
-    if (first) rows.insertBefore(row, first);
-    else rows.appendChild(row);
-
-    const container = document.getElementById("row-continue-cards");
-    items.forEach((p) => container.appendChild(createContinueCard(p)));
+    // dédup par id
+    var seen = {};
+    return items.filter(function (p) {
+      var k = String(p.id) + ":" + (p.season || "") + ":" + (p.episode || "");
+      if (seen[k]) return false;
+      seen[k] = true;
+      return !!p.id;
+    });
   }
 
-  // styles
+  function renderContinueRow() {
+    var rows = document.getElementById("nfRows");
+    if (!rows) return;
+
+    // retire anciennes rows continue + history en double
+    ["row-continue", "row-history"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.remove();
+    });
+
+    var items = collectItems();
+    if (!items.length) return;
+
+    var row = document.createElement("div");
+    row.className = "nf-row vx-continue-row";
+    row.id = "row-continue";
+    row.innerHTML =
+      '<div class="nf-row-title">▶ Continuer à regarder</div>' +
+      '<div class="nf-cards" id="row-continue-cards"></div>';
+
+    rows.insertBefore(row, rows.firstChild);
+
+    var container = document.getElementById("row-continue-cards");
+    items.forEach(function (p) {
+      container.appendChild(createContinueCard(p));
+    });
+  }
+
   function injectStyles() {
     if (document.getElementById("vx-continue-styles")) return;
-    const st = document.createElement("style");
+    var st = document.createElement("style");
     st.id = "vx-continue-styles";
     st.textContent =
-      ".vx-continue-card{position:relative}" +
-      ".vx-continue-badge{position:absolute;top:8px;left:8px;z-index:3;background:rgba(0,0,0,.75);color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;backdrop-filter:blur(6px)}" +
-      ".vx-continue-source{font-size:11px;color:rgba(255,255,255,.65);margin-top:2px}" +
-      ".vx-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);z-index:9999;background:rgba(20,20,20,.92);color:#eee;font-size:13px;padding:10px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.1);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}" +
+      /* kill buggy motion on this row */
+      ".vx-continue-row{animation:none!important;transform:none!important;opacity:1!important}" +
+      ".vx-continue-row .nf-card{animation:none!important;transition:transform .2s ease,box-shadow .2s ease!important}" +
+      ".vx-continue-card{position:relative;overflow:hidden}" +
+      ".vx-continue-card img{width:100%;height:100%;object-fit:cover;display:block}" +
+      ".vx-continue-badge{position:absolute;top:8px;left:8px;z-index:3;background:rgba(0,0,0,.82);color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;pointer-events:none}" +
+      ".vx-continue-card .nf-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#e50914;z-index:4;pointer-events:none}" +
+      ".vx-continue-card .nf-card-overlay{opacity:1;background:linear-gradient(transparent,rgba(0,0,0,.85))}" +
+      ".vx-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(12px);z-index:9999;background:rgba(20,20,20,.94);color:#eee;font-size:13px;padding:10px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.1);opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none}" +
       ".vx-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}";
     document.head.appendChild(st);
   }
 
-  // toast silencieux
   window.vxToast = function (msg, ms) {
-    let t = document.getElementById("vxToast");
+    var t = document.getElementById("vxToast");
     if (!t) {
       t = document.createElement("div");
       t.id = "vxToast";
@@ -160,65 +166,22 @@
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove("show"), ms || 2600);
-  };
-
-  // hook progress quand on change de source / joue
-  function hookProgress() {
-    const origPlay = window.play;
-    if (typeof origPlay !== "function") return false;
-
-    window.play = function (id, title, type, season, ep, poster) {
-      // sauvegarde début
-      if (window.Store && Store.setProgress) {
-        const prev = Store.getProgress(id);
-        Store.setProgress({
-          id,
-          title,
-          type: type || "movie",
-          poster: poster || "",
-          season: season || 1,
-          episode: ep || 1,
-          pct: prev?.pct || 5,
-          lastSource: prev?.lastSource || "",
-          lastSourceLabel: prev?.lastSourceLabel || "",
-          currentTime: prev?.currentTime || 0,
-        });
-      }
-      return origPlay.apply(this, arguments);
-    };
-    return true;
-  }
-
-  // quand une source charge avec succès, mémorise-la
-  window.vxRememberSource = function (source, label) {
-    const cp = window.currentPlayer;
-    if (!cp || !window.Store) return;
-    Store.setProgress({
-      id: cp.id,
-      title: cp.title,
-      type: cp.type,
-      poster: cp.poster || "",
-      season: cp.season || 1,
-      episode: cp.ep || 1,
-      lastSource: source,
-      lastSourceLabel: label || source,
-      pct: Store.getProgress(cp.id)?.pct || 10,
-    });
+    t._timer = setTimeout(function () {
+      t.classList.remove("show");
+    }, ms || 2600);
   };
 
   function boot() {
     injectStyles();
-    hookProgress();
-    // render après catalogue
-    const tryRender = () => {
-      if (document.getElementById("nfRows")) {
-        renderContinueRow();
-      } else setTimeout(tryRender, 600);
-    };
-    setTimeout(tryRender, 1200);
-    document.addEventListener("vortex:catalog-ready", () => {
-      setTimeout(renderContinueRow, 400);
+    var tries = 0;
+    function tick() {
+      tries++;
+      if (document.getElementById("nfRows")) renderContinueRow();
+      if (tries < 20) setTimeout(tick, 700);
+    }
+    setTimeout(tick, 900);
+    document.addEventListener("vortex:catalog-ready", function () {
+      setTimeout(renderContinueRow, 300);
     });
   }
 

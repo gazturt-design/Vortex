@@ -1,10 +1,9 @@
 /**
- * Vortex Player — meilleur flux auto (qualité + diversité)
- * Pour chaque film / épisode : rank des sources, mémoire du flux qui marche,
- * failover intelligent, diversité si plusieurs options équivalentes.
+ * Vortex Player — smart flux
+ * Évite "Sorry you have been blocked" : direct navigateur d'abord,
+ * puis shell proxy (pas de fetch HTML serveur = moins de Cloudflare ban).
  */
 (function () {
-  // rank: plus bas = tenté en premier (qualité / fiabilité perçue)
   var CATALOG = [
     { id: "cc", rank: 1, weight: 10, build: function (id, type, s, e) {
       return type === "tv"
@@ -68,13 +67,15 @@
     }},
   ];
 
-  var queue = 0;
+  var queue = [];
+  var queueIndex = 0;
   var gen = 0;
   var loaded = false;
   var timer = null;
   var hideTimer = null;
   var current = null;
-  var queueList = [];
+  // path: 0 = direct (navigateur), 1 = shell proxy
+  var pathMode = 0;
 
   function titleKey(c) {
     if (!c) return "";
@@ -93,8 +94,7 @@
   function writeMemory(key, sourceId) {
     try {
       var m = readMemory();
-      m[key] = { id: sourceId, t: Date.now() };
-      // prune old
+      m[key] = { id: sourceId, t: Date.now(), path: pathMode };
       var keys = Object.keys(m);
       if (keys.length > 80) {
         keys
@@ -128,47 +128,40 @@
     var st = readStats()[entry.id] || { ok: 0, fail: 0 };
     var total = st.ok + st.fail;
     var success = total ? st.ok / total : 0.55;
-    // diversité légère : bruit aléatoire
-    var noise = Math.random() * 1.5;
-    return entry.weight * 2 + success * 8 - entry.rank * 0.3 + noise;
+    return entry.weight * 2 + success * 8 - entry.rank * 0.3 + Math.random() * 1.2;
   }
 
   function buildQueue(c) {
     var key = titleKey(c);
     var mem = readMemory()[key];
     var list = CATALOG.slice();
-
-    list.sort(function (a, b) {
-      return scoreOf(b) - scoreOf(a);
-    });
-
-    // si on a un flux mémorisé qui marchait → le mettre en tête
+    list.sort(function (a, b) { return scoreOf(b) - scoreOf(a); });
     if (mem && mem.id) {
       list.sort(function (a, b) {
         if (a.id === mem.id) return -1;
         if (b.id === mem.id) return 1;
         return 0;
       });
+      if (typeof mem.path === "number") pathMode = mem.path;
     }
-
-    // diversité : parfois swap #2 et #3 pour ne pas toujours le même second choix
     if (list.length > 3 && Math.random() > 0.5) {
       var t = list[1];
       list[1] = list[2];
       list[2] = t;
     }
-
     return list;
   }
 
-  function proxy(url) {
+  /** direct = iframe raw (évite ban IP Vercel). shell = petit wrapper same-origin. */
+  function frameUrl(raw) {
+    if (pathMode === 0) return raw;
     var enc;
     try {
-      enc = "b64." + btoa(unescape(encodeURIComponent(url)));
+      enc = "b64." + btoa(unescape(encodeURIComponent(raw)));
     } catch (e) {
-      enc = url;
+      enc = raw;
     }
-    return "/api/watch?mode=fetch&u=" + encodeURIComponent(enc);
+    return "/api/watch?mode=shell&u=" + encodeURIComponent(enc);
   }
 
   function ensureDom() {
@@ -184,7 +177,7 @@
       '<div class="vx-top">' +
       '  <div class="vx-brand">VORTEX<span>Player</span></div>' +
       '  <div class="vx-heading" id="vxTitle">—</div>' +
-      '  <button type="button" class="vx-icon-btn" id="vxNext" title="Meilleur suivant">↻</button>' +
+      '  <button type="button" class="vx-icon-btn" id="vxNext" title="Source suivante">↻</button>' +
       '  <button type="button" class="vx-icon-btn" id="vxFs" title="Plein écran">⛶</button>' +
       '  <button type="button" class="vx-icon-btn close" id="vxClose" title="Fermer">✕</button>' +
       "</div>" +
@@ -194,13 +187,15 @@
       "</div>" +
       '<div class="vx-bottom vx-bottom-lite">' +
       '  <span id="vxStatus">Vortex · smart</span>' +
-      '  <span class="vx-hint">Auto · qualité + diversité</span>' +
+      '  <span class="vx-hint">Direct · sans blocage proxy</span>' +
       "</div>";
     ov.appendChild(root);
 
     document.getElementById("vxClose").onclick = closePlayer;
     document.getElementById("vxNext").onclick = function () {
       if (queue[queueIndex]) bumpStat(queue[queueIndex].id, false);
+      // alterne path si on galère
+      if (queueIndex >= 2) pathMode = pathMode === 0 ? 1 : 0;
       loadIndex(queueIndex + 1, "manual");
     };
     document.getElementById("vxFs").onclick = function () {
@@ -211,19 +206,25 @@
     var frame = document.getElementById("vxFrame");
     frame.addEventListener("load", function () {
       if (!frame.src || frame.src.indexOf("about:") === 0) return;
-      loaded = true;
-      if (timer) clearTimeout(timer);
-      setLoading(false);
-      var entry = queue[queueIndex];
-      if (entry) {
-        bumpStat(entry.id, true);
-        writeMemory(titleKey(current), entry.id);
-      }
-      var st = document.getElementById("vxStatus");
-      if (st) {
-        st.textContent =
-          "Vortex · meilleur flux " + (queueIndex + 1) + "/" + queue.length;
-      }
+      // load event ≠ succès réel, mais on arrête le spam de failover trop tôt
+      // délai court puis on considère OK si pas d'erreur navigateur
+      setTimeout(function () {
+        if (!current) return;
+        loaded = true;
+        if (timer) clearTimeout(timer);
+        setLoading(false);
+        var entry = queue[queueIndex];
+        if (entry) {
+          bumpStat(entry.id, true);
+          writeMemory(titleKey(current), entry.id);
+        }
+        var st = document.getElementById("vxStatus");
+        if (st) {
+          st.textContent =
+            "Vortex · flux " + (queueIndex + 1) + "/" + queue.length +
+            (pathMode === 0 ? " · direct" : " · shell");
+        }
+      }, 600);
     });
 
     root.addEventListener("mousemove", showChrome);
@@ -263,27 +264,26 @@
 
     setLoading(
       true,
-      reason === "manual"
-        ? "Source suivante…"
-        : "Meilleur flux · essai " + (queueIndex + 1) + "/" + queue.length
+      "Meilleur flux · " + (queueIndex + 1) + "/" + queue.length +
+        (pathMode === 0 ? " · direct" : " · shell")
     );
     var st = document.getElementById("vxStatus");
     if (st) {
-      st.textContent =
-        "Vortex · rank " + (queueIndex + 1) + (reason ? " · " + reason : "");
+      st.textContent = "Vortex · essai " + (queueIndex + 1) + (reason ? " · " + reason : "");
     }
 
     var frame = document.getElementById("vxFrame");
     if (!frame) return;
     if (timer) clearTimeout(timer);
-    frame.src = proxy(raw);
+    frame.src = frameUrl(raw);
 
-    // timeout → considéré fail, passe au suivant
     timer = setTimeout(function () {
       if (g !== gen || loaded) return;
       bumpStat(entry.id, false);
+      // après plusieurs fails en direct → passe en shell
+      if (queueIndex >= 3 && pathMode === 0) pathMode = 1;
       loadIndex(queueIndex + 1, "auto");
-    }, 10000);
+    }, 9000);
   }
 
   function openPlayer(id, title, type, season, ep, poster) {
@@ -332,6 +332,7 @@
       }
     } catch (e) {}
 
+    pathMode = 0;
     queue = buildQueue(current);
     queueIndex = 0;
     loadIndex(0, "smart");
@@ -375,15 +376,8 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
-      setTimeout(boot, 10);
-    });
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 10); });
   } else setTimeout(boot, 10);
 
-  window.VortexPlayer = {
-    open: openPlayer,
-    close: closePlayer,
-    memory: readMemory,
-    stats: readStats,
-  };
+  window.VortexPlayer = { open: openPlayer, close: closePlayer };
 })();

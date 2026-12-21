@@ -1,7 +1,7 @@
-/* Fluid motion — disabled automatically in body.tv-mode via tv-perf */
+/* Fluid motion — disabled on TV + continue row */
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.tv-mode) .nf-card,
-  body:not(.tv-mode) .nf-card-wide,
+  body:not(.tv-mode) .nf-card:not(.vx-continue-card),
+  body:not(.tv-mode) .nf-card-wide:not(.vx-continue-card),
   body:not(.tv-mode) .nf-card-top,
   body:not(.tv-mode) .nf-btn,
   body:not(.tv-mode) .nf-icon-btn,
@@ -20,13 +20,13 @@
       border-color 0.3s ease;
   }
 
-  body:not(.tv-mode) .nf-card:hover {
+  body:not(.tv-mode) .nf-card:not(.vx-continue-card):hover {
     transform: translateY(-10px) scale(1.05);
     z-index: 12;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
   }
 
-  body:not(.tv-mode) .nf-card-wide:hover {
+  body:not(.tv-mode) .nf-card-wide:not(.vx-continue-card):hover {
     transform: translateY(-8px) scale(1.03);
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
   }
@@ -41,7 +41,7 @@
   }
 
   body:not(.tv-mode) .nf-btn:active,
-  body:not(.tv-mode) .nf-card:active {
+  body:not(.tv-mode) .nf-card:not(.vx-continue-card):active {
     transform: scale(0.98);
   }
 
@@ -49,15 +49,9 @@
     animation: vxFadeIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  body:not(.tv-mode) .nf-row {
+  body:not(.tv-mode) .nf-row:not(.vx-continue-row) {
     animation: vxRowIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-
-  body:not(.tv-mode) .nf-row:nth-child(1) { animation-delay: 0.02s; }
-  body:not(.tv-mode) .nf-row:nth-child(2) { animation-delay: 0.05s; }
-  body:not(.tv-mode) .nf-row:nth-child(3) { animation-delay: 0.08s; }
-  body:not(.tv-mode) .nf-row:nth-child(4) { animation-delay: 0.11s; }
-  body:not(.tv-mode) .nf-row:nth-child(5) { animation-delay: 0.14s; }
 
   body:not(.tv-mode) .details-modal.active {
     transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
@@ -89,4 +83,10 @@
 @keyframes vxRowIn {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
+}
+
+/* Continue row: always stable */
+.vx-continue-row,
+.vx-continue-row * {
+  animation: none !important;
 }
