@@ -1,11 +1,11 @@
-/* Vortex Player — thème site (#e50914 / noir Netflix) */
+/* Vortex Player — thème site */
 #playerOverlay.vortex-player-mode {
   background: #000;
   display: none;
   flex-direction: column;
 }
 #playerOverlay.vortex-player-mode.active {
-  display: flex;
+  display: flex !important;
 }
 
 .vx-player {
@@ -14,6 +14,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  width: 100%;
   background: #000;
 }
 
@@ -22,11 +23,10 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: linear-gradient(180deg, rgba(0,0,0,.95), rgba(0,0,0,.4));
+  background: linear-gradient(180deg, rgba(0,0,0,.96), rgba(0,0,0,.35));
   position: absolute;
   left: 0; right: 0; top: 0;
-  z-index: 5;
-  opacity: 1;
+  z-index: 6;
   transition: opacity .3s ease;
 }
 .vx-player.hide-chrome .vx-top,
@@ -39,16 +39,16 @@
   color: #e50914;
   font-weight: 900;
   font-size: 1rem;
-  letter-spacing: -0.3px;
+  flex-shrink: 0;
 }
 .vx-brand span {
   color: #fff;
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   margin-left: 6px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 .vx-heading {
   flex: 1;
@@ -68,37 +68,36 @@
   border-radius: 8px;
   cursor: pointer;
   font-size: 1rem;
+  flex-shrink: 0;
 }
 .vx-icon-btn:hover { background: rgba(255,255,255,.18); }
-.vx-icon-btn.close { background: rgba(229,9,20,.35); }
+.vx-icon-btn.close { background: rgba(229,9,20,.4); }
 
 .vx-stage {
   position: relative;
   flex: 1;
   min-height: 0;
   background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
-.vx-stage video {
+.vx-stage iframe {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  max-height: 100%;
+  border: 0;
   background: #000;
-  outline: none;
 }
 
 .vx-loading {
   position: absolute;
   inset: 0;
+  z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 12px;
   background: #000;
-  z-index: 3;
 }
 .vx-loading.hide { display: none; }
 .vx-spinner {
@@ -111,83 +110,29 @@
 }
 @keyframes vxSpin { to { transform: rotate(360deg); } }
 .vx-loading p {
+  margin: 0;
   color: #e50914;
   font-weight: 800;
-  margin: 0;
 }
 .vx-loading span { color: #777; font-size: 0.8rem; }
-
-.vx-error {
-  position: absolute;
-  inset: 0;
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  background: #050505;
-  z-index: 4;
-  text-align: center;
-  padding: 24px;
-}
-.vx-error.show { display: flex; }
-.vx-error h3 {
-  color: #fff;
-  font-size: 1.1rem;
-  margin: 0;
-}
-.vx-error p { color: #888; font-size: 0.85rem; max-width: 360px; margin: 0; }
-.vx-error button {
-  background: #e50914;
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  padding: 12px 22px;
-  font-weight: 700;
-  cursor: pointer;
-}
 
 .vx-bottom {
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  z-index: 5;
-  padding: 12px 16px 16px;
-  background: linear-gradient(0deg, rgba(0,0,0,.92), transparent);
+  z-index: 6;
+  padding: 12px 16px;
+  background: linear-gradient(0deg, rgba(0,0,0,.9), transparent);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.72rem;
+  color: #888;
   transition: opacity .3s ease;
 }
-.vx-progress {
-  width: 100%;
-  height: 4px;
-  background: rgba(255,255,255,.15);
-  border-radius: 99px;
-  cursor: pointer;
-  margin-bottom: 10px;
-}
-.vx-progress > i {
-  display: block;
-  height: 100%;
-  width: 0%;
-  background: #e50914;
-  border-radius: 99px;
-}
-.vx-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.vx-controls .spacer { flex: 1; }
-.vx-q {
-  background: rgba(255,255,255,.1);
-  color: #fff;
-  border: 1px solid rgba(255,255,255,.12);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 0.72rem;
-}
-.vx-time { font-size: 0.75rem; color: #aaa; min-width: 90px; }
+.vx-hint { color: #666; }
 
-/* Hide legacy iframe path */
+#playerOverlay.vortex-player-mode .player-header,
 #playerOverlay.vortex-player-mode #playerFrame,
-#playerOverlay.vortex-player-mode .player-header {
+#playerOverlay.vortex-player-mode #playerSource {
   display: none !important;
 }

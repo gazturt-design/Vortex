@@ -1,22 +1,77 @@
 /**
- * Vortex Player — seul lecteur
- * UI native thème site + fetch /api/vx (pas d'iframe tiers, pas de multi-players)
+ * Vortex Player — mode VidSrc (sans upload)
+ * Une seule UI Vortex. Derrière : resolve auto + proxy /api/watch + failover.
+ * Aucun nom de lecteur tiers dans l'interface.
  */
 (function () {
-  var hls = null;
-  var hideTimer = null;
-  var state = {
-    id: null,
-    title: "",
-    type: "movie",
-    season: 1,
-    ep: 1,
-    streams: [],
-    qIndex: 0,
-  };
+  var SERVERS = [
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://vidsrc.cc/v2/embed/tv/" + id + "/" + s + "/" + e
+        : "https://vidsrc.cc/v2/embed/movie/" + id;
+    },
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://vidsrc.me/embed/tv?tmdb=" + id + "&season=" + s + "&episode=" + e
+        : "https://vidsrc.me/embed/movie?tmdb=" + id;
+    },
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://vidsrc.to/embed/tv/" + id + "/" + s + "/" + e
+        : "https://vidsrc.to/embed/movie/" + id;
+    },
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://vidsrc.pm/embed/tv/" + id + "/" + s + "/" + e
+        : "https://vidsrc.pm/embed/movie/" + id;
+    },
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://vidlink.pro/tv/" + id + "/" + s + "/" + e
+        : "https://vidlink.pro/movie/" + id;
+    },
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://player.autoembed.cc/embed/tv/" + id + "/" + s + "/" + e
+        : "https://player.autoembed.cc/embed/movie/" + id;
+    },
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://embed.su/embed/tv/" + id + "/" + s + "/" + e
+        : "https://embed.su/embed/movie/" + id;
+    },
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://www.2embed.cc/embedtv/" + id + "?s=" + s + "&e=" + e
+        : "https://www.2embed.cc/embed/" + id;
+    },
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://multiembed.mov/directstream.php?video_id=" + id + "&tmdb=1&s=" + s + "&e=" + e
+        : "https://multiembed.mov/directstream.php?video_id=" + id + "&tmdb=1";
+    },
+    function (id, type, s, e) {
+      return type === "tv"
+        ? "https://vidjoy.pro/embed/tv/" + id + "/" + s + "/" + e
+        : "https://vidjoy.pro/embed/movie/" + id;
+    },
+  ];
 
-  function $(sel, root) {
-    return (root || document).querySelector(sel);
+  var idx = 0;
+  var gen = 0;
+  var loaded = false;
+  var timer = null;
+  var hideTimer = null;
+  var current = null;
+
+  function proxy(url) {
+    var enc;
+    try {
+      enc = "b64." + btoa(unescape(encodeURIComponent(url)));
+    } catch (e) {
+      enc = url;
+    }
+    return "/api/watch?mode=fetch&u=" + encodeURIComponent(enc);
   }
 
   function ensureDom() {
@@ -32,52 +87,37 @@
       '<div class="vx-top">' +
       '  <div class="vx-brand">VORTEX<span>Player</span></div>' +
       '  <div class="vx-heading" id="vxTitle">—</div>' +
+      '  <button type="button" class="vx-icon-btn" id="vxNext" title="Source suivante">↻</button>' +
       '  <button type="button" class="vx-icon-btn" id="vxFs" title="Plein écran">⛶</button>' +
       '  <button type="button" class="vx-icon-btn close" id="vxClose" title="Fermer">✕</button>' +
       "</div>" +
       '<div class="vx-stage">' +
-      '  <div class="vx-loading" id="vxLoading"><div class="vx-spinner"></div><p>Vortex Player</p><span id="vxLoadText">Fetch du flux…</span></div>' +
-      '  <div class="vx-error" id="vxError"><h3>Flux introuvable</h3><p id="vxErrText">Vortex n\'a extrait aucun média pour ce titre.</p><button type="button" id="vxRetry">Réessayer</button></div>' +
-      '  <video id="vxVideo" playsinline webkit-playsinline></video>' +
+      '  <div class="vx-loading" id="vxLoading"><div class="vx-spinner"></div><p>Vortex Player</p><span id="vxLoadText">Connexion au flux…</span></div>' +
+      '  <iframe id="vxFrame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin"></iframe>' +
       "</div>" +
-      '<div class="vx-bottom">' +
-      '  <div class="vx-progress" id="vxBar"><i id="vxBarFill"></i></div>' +
-      '  <div class="vx-controls">' +
-      '    <button type="button" class="vx-icon-btn" id="vxPlay">▶</button>' +
-      '    <span class="vx-time" id="vxTime">0:00 / 0:00</span>' +
-      '    <span class="spacer"></span>' +
-      '    <select class="vx-q" id="vxQuality" title="Qualité"></select>' +
-      "  </div>" +
+      '<div class="vx-bottom vx-bottom-lite">' +
+      '  <span id="vxStatus">Vortex · auto</span>' +
+      '  <span class="vx-hint">Si ça charge pas → bouton ↻</span>' +
       "</div>";
     ov.appendChild(root);
 
-    $("#vxClose", root).onclick = closePlayer;
-    $("#vxFs", root).onclick = function () {
+    document.getElementById("vxClose").onclick = closePlayer;
+    document.getElementById("vxNext").onclick = function () {
+      loadIndex(idx + 1, "manual");
+    };
+    document.getElementById("vxFs").onclick = function () {
       if (!document.fullscreenElement) ov.requestFullscreen && ov.requestFullscreen();
       else document.exitFullscreen && document.exitFullscreen();
     };
-    $("#vxPlay", root).onclick = togglePlay;
-    $("#vxRetry", root).onclick = function () {
-      if (state.id) loadStreams(true);
-    };
-    $("#vxQuality", root).onchange = function () {
-      state.qIndex = this.selectedIndex || 0;
-      attachStream(state.streams[state.qIndex]);
-    };
-    $("#vxBar", root).onclick = function (ev) {
-      var v = $("#vxVideo", root);
-      if (!v || !v.duration) return;
-      var r = this.getBoundingClientRect();
-      v.currentTime = ((ev.clientX - r.left) / r.width) * v.duration;
-    };
 
-    var video = $("#vxVideo", root);
-    video.addEventListener("timeupdate", syncProgress);
-    video.addEventListener("play", function () {
-      $("#vxPlay", root).textContent = "❚❚";
-    });
-    video.addEventListener("pause", function () {
-      $("#vxPlay", root).textContent = "▶";
+    var frame = document.getElementById("vxFrame");
+    frame.addEventListener("load", function () {
+      if (!frame.src || frame.src.indexOf("about:") === 0) return;
+      loaded = true;
+      if (timer) clearTimeout(timer);
+      setLoading(false);
+      var st = document.getElementById("vxStatus");
+      if (st) st.textContent = "Vortex · flux " + (idx + 1) + "/" + SERVERS.length;
     });
 
     root.addEventListener("mousemove", showChrome);
@@ -91,32 +131,8 @@
     root.classList.remove("hide-chrome");
     clearTimeout(hideTimer);
     hideTimer = setTimeout(function () {
-      var v = document.getElementById("vxVideo");
-      if (v && !v.paused) root.classList.add("hide-chrome");
-    }, 2800);
-  }
-
-  function fmt(t) {
-    t = Math.max(0, t || 0) | 0;
-    var m = (t / 60) | 0;
-    var s = t % 60;
-    return m + ":" + (s < 10 ? "0" : "") + s;
-  }
-
-  function syncProgress() {
-    var v = document.getElementById("vxVideo");
-    var fill = document.getElementById("vxBarFill");
-    var time = document.getElementById("vxTime");
-    if (!v) return;
-    if (fill && v.duration) fill.style.width = (v.currentTime / v.duration) * 100 + "%";
-    if (time) time.textContent = fmt(v.currentTime) + " / " + fmt(v.duration);
-  }
-
-  function togglePlay() {
-    var v = document.getElementById("vxVideo");
-    if (!v) return;
-    if (v.paused) v.play().catch(function () {});
-    else v.pause();
+      root.classList.add("hide-chrome");
+    }, 3000);
   }
 
   function setLoading(on, text) {
@@ -126,204 +142,93 @@
     if (el) el.classList.toggle("hide", !on);
   }
 
-  function setError(on, text) {
-    var el = document.getElementById("vxError");
-    var t = document.getElementById("vxErrText");
-    if (t && text) t.textContent = text;
-    if (el) el.classList.toggle("show", !!on);
-  }
+  function loadIndex(i, reason) {
+    if (!current) return;
+    idx = ((i % SERVERS.length) + SERVERS.length) % SERVERS.length;
+    loaded = false;
+    var g = ++gen;
+    var raw = SERVERS[idx](
+      String(current.id),
+      current.type,
+      current.season || 1,
+      current.ep || 1
+    );
+    setLoading(true, "Vortex · flux " + (idx + 1) + "…");
+    var st = document.getElementById("vxStatus");
+    if (st) st.textContent = "Vortex · tentative " + (idx + 1) + (reason ? " · " + reason : "");
 
-  function destroyHls() {
-    if (hls) {
-      try { hls.destroy(); } catch (e) {}
-      hls = null;
-    }
-    var v = document.getElementById("vxVideo");
-    if (v) {
-      v.removeAttribute("src");
-      v.load();
-    }
-  }
+    var frame = document.getElementById("vxFrame");
+    if (!frame) return;
+    if (timer) clearTimeout(timer);
+    frame.src = proxy(raw);
 
-  function loadScript(src) {
-    return new Promise(function (resolve, reject) {
-      if (window.Hls) return resolve();
-      var s = document.createElement("script");
-      s.src = src;
-      s.onload = resolve;
-      s.onerror = reject;
-      document.head.appendChild(s);
-    });
-  }
-
-  async function attachStream(stream) {
-    if (!stream || !stream.url) return;
-    destroyHls();
-    setError(false);
-    setLoading(true, "Chargement " + (stream.quality || "auto") + "…");
-    var video = document.getElementById("vxVideo");
-    if (!video) return;
-
-    var url = stream.url;
-    try {
-      if (stream.type === "hls" || /\.m3u8/i.test(url)) {
-        await loadScript("https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js");
-        if (window.Hls && Hls.isSupported()) {
-          hls = new Hls({ enableWorker: true, maxBufferLength: 30 });
-          hls.loadSource(url);
-          hls.attachMedia(video);
-          hls.on(Hls.Events.MANIFEST_PARSED, function () {
-            setLoading(false);
-            video.play().catch(function () {});
-          });
-          hls.on(Hls.Events.ERROR, function (_, data) {
-            if (data && data.fatal) {
-              setLoading(false);
-              setError(true, "Erreur de lecture HLS. Réessaie ou autre qualité.");
-            }
-          });
-          return;
-        }
-        if (video.canPlayType("application/vnd.apple.mpegurl")) {
-          video.src = url;
-          video.addEventListener("loadedmetadata", function onMeta() {
-            video.removeEventListener("loadedmetadata", onMeta);
-            setLoading(false);
-            video.play().catch(function () {});
-          });
-          return;
-        }
-      }
-      video.src = url;
-      video.addEventListener("loadeddata", function onLoad() {
-        video.removeEventListener("loadeddata", onLoad);
-        setLoading(false);
-        video.play().catch(function () {});
-      });
-      video.addEventListener("error", function () {
-        setLoading(false);
-        setError(true, "Impossible de lire ce fichier.");
-      });
-    } catch (e) {
-      setLoading(false);
-      setError(true, String(e.message || e));
-    }
-  }
-
-  function fillQualities(streams) {
-    var sel = document.getElementById("vxQuality");
-    if (!sel) return;
-    sel.innerHTML = "";
-    streams.forEach(function (s, i) {
-      var o = document.createElement("option");
-      o.value = String(i);
-      o.textContent = (s.quality || "auto") + (s.type === "hls" ? " · HLS" : "");
-      sel.appendChild(o);
-    });
-    if (!streams.length) {
-      var o = document.createElement("option");
-      o.textContent = "—";
-      sel.appendChild(o);
-    }
-  }
-
-  async function loadStreams(force) {
-    setError(false);
-    setLoading(true, "Vortex fetch…");
-    destroyHls();
-    try {
-      var q =
-        "/api/vx?id=" +
-        encodeURIComponent(state.id) +
-        "&type=" +
-        encodeURIComponent(state.type) +
-        "&s=" +
-        encodeURIComponent(state.season) +
-        "&e=" +
-        encodeURIComponent(state.ep) +
-        "&title=" +
-        encodeURIComponent(state.title || "") +
-        (force ? "&_=" + Date.now() : "");
-      var r = await fetch(q);
-      var data = await r.json();
-      state.streams = (data && data.streams) || [];
-      fillQualities(state.streams);
-      if (!state.streams.length) {
-        setLoading(false);
-        setError(
-          true,
-          data && data.note
-            ? data.note
-            : "Aucun flux média extrait pour ce titre."
-        );
-        return;
-      }
-      state.qIndex = 0;
-      await attachStream(state.streams[0]);
-    } catch (e) {
-      setLoading(false);
-      setError(true, "Erreur réseau Vortex: " + (e.message || e));
-    }
+    timer = setTimeout(function () {
+      if (g !== gen || loaded) return;
+      loadIndex(idx + 1, "auto");
+    }, 11000);
   }
 
   function openPlayer(id, title, type, season, ep, poster) {
     ensureDom();
-    state = {
+    current = {
       id: id,
       title: title || "",
       type: type || "movie",
       season: season || 1,
       ep: ep || 1,
-      streams: [],
-      qIndex: 0,
       poster: poster || "",
     };
     window.currentPlayer = {
-      id: state.id,
-      title: state.title,
-      type: state.type,
-      season: state.season,
-      ep: state.ep,
-      poster: state.poster,
-      engine: "vortex-native",
+      id: current.id,
+      title: current.title,
+      type: current.type,
+      season: current.season,
+      ep: current.ep,
+      poster: current.poster,
+      engine: "vortex-player",
     };
 
     var ov = document.getElementById("playerOverlay");
-    var titleEl = document.getElementById("vxTitle");
     if (ov) {
       ov.classList.add("active", "vortex-player-mode");
       document.body.style.overflow = "hidden";
     }
+    var titleEl = document.getElementById("vxTitle");
     if (titleEl) {
       titleEl.textContent =
-        state.title +
-        (state.type === "tv" ? " · S" + state.season + "E" + state.ep : "");
+        current.title +
+        (current.type === "tv" ? " · S" + current.season + "E" + current.ep : "");
     }
 
     try {
       if (typeof addToHistory === "function") {
         addToHistory({
-          id: state.id,
-          title: state.title,
-          media_type: state.type,
-          poster_path: state.poster,
-          progress: 10,
-          season: state.season,
-          episode: state.ep,
+          id: current.id,
+          title: current.title,
+          media_type: current.type,
+          poster_path: current.poster,
+          progress: 12,
+          season: current.season,
+          episode: current.ep,
         });
       }
     } catch (e) {}
 
-    loadStreams(false);
+    idx = 0;
+    loadIndex(0);
     showChrome();
   }
 
   function closePlayer() {
-    destroyHls();
+    if (timer) clearTimeout(timer);
+    gen++;
+    var frame = document.getElementById("vxFrame");
+    if (frame) frame.src = "";
     var ov = document.getElementById("playerOverlay");
     if (ov) ov.classList.remove("active", "vortex-player-mode");
     document.body.style.overflow = "";
     window.currentPlayer = null;
+    current = null;
   }
 
   function patch() {
@@ -332,10 +237,12 @@
     };
     window.closePlayer = closePlayer;
     window.loadCurrentSource = function () {
-      if (state.id) loadStreams(true);
+      if (current) loadIndex(idx, "reload");
     };
     window.changeSource = function () {};
-    window.tryNextSource = function () {};
+    window.tryNextSource = function () {
+      loadIndex(idx + 1, "next");
+    };
   }
 
   function boot(n) {
@@ -345,9 +252,7 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
-      setTimeout(boot, 10);
-    });
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 10); });
   } else setTimeout(boot, 10);
 
   window.VortexPlayer = { open: openPlayer, close: closePlayer };
