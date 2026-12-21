@@ -1,77 +1,193 @@
-/* Vortex Player */
-html, body.vp-body {
-  margin: 0; height: 100%; background: #000; color: #fff;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* Vortex Player — thème site (#e50914 / noir Netflix) */
+#playerOverlay.vortex-player-mode {
+  background: #000;
+  display: none;
+  flex-direction: column;
+}
+#playerOverlay.vortex-player-mode.active {
+  display: flex;
+}
+
+.vx-player {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #000;
+}
+
+.vx-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, rgba(0,0,0,.95), rgba(0,0,0,.4));
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  z-index: 5;
+  opacity: 1;
+  transition: opacity .3s ease;
+}
+.vx-player.hide-chrome .vx-top,
+.vx-player.hide-chrome .vx-bottom {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vx-brand {
+  color: #e50914;
+  font-weight: 900;
+  font-size: 1rem;
+  letter-spacing: -0.3px;
+}
+.vx-brand span {
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.75rem;
+  margin-left: 6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.vx-heading {
+  flex: 1;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #eee;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
-.vp-shell {
-  display: flex; flex-direction: column; height: 100%;
-  background: #050505;
-}
-.vp-bar {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 12px; background: linear-gradient(180deg, #141414, #0a0a0a);
-  border-bottom: 1px solid rgba(255,255,255,.08);
-  flex-wrap: wrap; min-height: 52px;
-}
-.vp-brand { display: flex; align-items: baseline; gap: 6px; flex-shrink: 0; }
-.vp-logo {
-  color: #e50914; font-weight: 900; letter-spacing: -0.5px; font-size: 1.05rem;
-}
-.vp-name {
-  font-size: 0.72rem; font-weight: 700; color: #aaa;
-  text-transform: uppercase; letter-spacing: 0.12em;
-}
-.vp-title {
-  flex: 1; min-width: 120px; font-weight: 600; font-size: 0.9rem;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #eee;
-}
-.vp-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.vp-select {
-  background: #1c1c1c; color: #fff; border: 1px solid #333;
-  border-radius: 8px; padding: 8px 10px; font-size: 0.78rem; max-width: 160px;
-  min-height: 40px;
-}
-.vp-btn {
-  background: rgba(255,255,255,.08); color: #fff; border: none;
-  border-radius: 8px; min-width: 40px; min-height: 40px; cursor: pointer;
+.vx-icon-btn {
+  background: rgba(255,255,255,.1);
+  border: none;
+  color: #fff;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
   font-size: 1rem;
 }
-.vp-btn:hover { background: rgba(255,255,255,.16); }
-.vp-close { background: rgba(229,9,20,.25); }
-.vp-stage {
-  position: relative; flex: 1; background: #000; min-height: 0;
-}
-.vp-stage iframe {
-  position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000;
-}
-.vp-loading {
-  position: absolute; inset: 0; z-index: 2;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 10px; background: #050505; transition: opacity .35s ease;
-}
-.vp-loading.hide { opacity: 0; pointer-events: none; }
-.vp-spinner {
-  width: 36px; height: 36px; border-radius: 50%;
-  border: 3px solid rgba(255,255,255,.12); border-top-color: #e50914;
-  animation: vpSpin .8s linear infinite;
-}
-@keyframes vpSpin { to { transform: rotate(360deg); } }
-.vp-loading p { margin: 0; font-weight: 800; color: #e50914; letter-spacing: 0.04em; }
-.vp-loading span { color: #888; font-size: 0.8rem; }
-.vp-foot {
-  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 8px 12px; font-size: 0.72rem; color: #777;
-  border-top: 1px solid rgba(255,255,255,.06); background: #0a0a0a;
-}
-.vp-hint { color: #666; }
+.vx-icon-btn:hover { background: rgba(255,255,255,.18); }
+.vx-icon-btn.close { background: rgba(229,9,20,.35); }
 
-/* Overlay mode inside main app */
-#playerOverlay.vortex-player-mode .player-header {
-  background: linear-gradient(180deg, #141414, #0a0a0a);
-  border-bottom: 1px solid rgba(255,255,255,.08);
+.vx-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-#playerOverlay.vortex-player-mode .player-title::before {
-  content: "Vortex Player · ";
-  color: #e50914; font-weight: 800;
+.vx-stage video {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  background: #000;
+  outline: none;
+}
+
+.vx-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #000;
+  z-index: 3;
+}
+.vx-loading.hide { display: none; }
+.vx-spinner {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.1);
+  border-top-color: #e50914;
+  animation: vxSpin .75s linear infinite;
+}
+@keyframes vxSpin { to { transform: rotate(360deg); } }
+.vx-loading p {
+  color: #e50914;
+  font-weight: 800;
+  margin: 0;
+}
+.vx-loading span { color: #777; font-size: 0.8rem; }
+
+.vx-error {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #050505;
+  z-index: 4;
+  text-align: center;
+  padding: 24px;
+}
+.vx-error.show { display: flex; }
+.vx-error h3 {
+  color: #fff;
+  font-size: 1.1rem;
+  margin: 0;
+}
+.vx-error p { color: #888; font-size: 0.85rem; max-width: 360px; margin: 0; }
+.vx-error button {
+  background: #e50914;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 12px 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vx-bottom {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 5;
+  padding: 12px 16px 16px;
+  background: linear-gradient(0deg, rgba(0,0,0,.92), transparent);
+  transition: opacity .3s ease;
+}
+.vx-progress {
+  width: 100%;
+  height: 4px;
+  background: rgba(255,255,255,.15);
+  border-radius: 99px;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+.vx-progress > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: #e50914;
+  border-radius: 99px;
+}
+.vx-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vx-controls .spacer { flex: 1; }
+.vx-q {
+  background: rgba(255,255,255,.1);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+}
+.vx-time { font-size: 0.75rem; color: #aaa; min-width: 90px; }
+
+/* Hide legacy iframe path */
+#playerOverlay.vortex-player-mode #playerFrame,
+#playerOverlay.vortex-player-mode .player-header {
+  display: none !important;
 }

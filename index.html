@@ -99,19 +99,7 @@
 </div>
 
 <div class="player-overlay" id="playerOverlay">
-  <div class="player-header">
-    <div class="player-title" id="playerTitle">Vortex Player</div>
-    <select class="player-source-select" id="playerSource" onchange="changeSource()" style="display:none">
-        <option value="vortex">Vortex Player</option>
-    </select>
-  </div>
-  <div style="position:relative; flex:1; display:flex; flex-direction:column;">
-    <iframe id="playerFrame"
-      allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-read; clipboard-write"
-      allowfullscreen
-      referrerpolicy="origin"
-      loading="eager"></iframe>
-  </div>
+  <!-- Vortex Player injecte #vxPlayerRoot (video native) -->
 </div>
 
 <div class="auth-overlay" id="authOverlay" style="display:none;position:fixed;inset:0;z-index:9800;background:rgba(0,0,0,.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px">
@@ -152,12 +140,7 @@
 <script src="js/tv-nav.js"></script>
 <script src="js/tv-perf.js"></script>
 <script src="js/adblock.js"></script>
-<script src="js/sources-rank.js"></script>
-<script src="js/players-stable.js"></script>
-<script src="js/no-adshield.js"></script>
-<script src="js/players-fix.js"></script>
 <script src="js/continue-watching.js"></script>
-<script src="js/player-ux.js"></script>
 <script src="js/collections.js"></script>
 <script src="js/smart-search.js"></script>
 <script src="js/focus-mode.js"></script>
@@ -167,7 +150,6 @@
 <script src="js/hero-preview.js"></script>
 <script src="js/catalog-extra.js"></script>
 <script src="js/catalog-boost.js"></script>
-<script src="js/source-health.js"></script>
 <script src="js/movie-night.js"></script>
 <script src="js/top10-fix.js"></script>
 <script src="js/ux-boost.js"></script>
