@@ -7,6 +7,7 @@
   <title>Vortex - Streaming</title>
   <link rel="stylesheet" href="css/nf.css" />
   <link rel="stylesheet" href="css/motion.css" />
+  <link rel="stylesheet" href="css/vortex-player.css" />
 </head>
 <body>
 
@@ -99,25 +100,9 @@
 
 <div class="player-overlay" id="playerOverlay">
   <div class="player-header">
-    <div class="player-title" id="playerTitle">Lecture...</div>
-    <select class="player-source-select" id="playerSource" onchange="changeSource()">
-        <option value="vidsrc_cc">VidSrc.cc</option>
-        <option value="smashystream">Smashy</option>
-        <option value="vidplus">VidPlus</option>
-        <option value="multiembed">MultiEmbed</option>
-        <option value="vidsrc_to">VidSrc.to</option>
-        <option value="vidsrc_me">VidSrc.me</option>
-        <option value="vidlink">VidLink</option>
-        <option value="2embed">2Embed</option>
-        <option value="autoembed">AutoEmbed</option>
-        <option value="embedsu">Embed.su</option>
-        <option value="vidsrc_pm">VidSrc.pm</option>
-        <option value="vidsrc_net">VidSrc.net</option>
-        <option value="nontongo">Nontongo</option>
-        <option value="vidjoy">VidJoy</option>
-        <option value="primewire">PrimeWire</option>
-        <option value="moviesapi">MoviesAPI</option>
-        <option value="superembed">SuperEmbed</option>
+    <div class="player-title" id="playerTitle">Vortex Player</div>
+    <select class="player-source-select" id="playerSource" onchange="changeSource()" style="display:none">
+        <option value="vortex">Vortex Player</option>
     </select>
   </div>
   <div style="position:relative; flex:1; display:flex; flex-direction:column;">
@@ -191,5 +176,6 @@
 <script src="js/auth-fix.js"></script>
 <script src="js/auth-session-sync.js"></script>
 <script src="js/promo-account.js"></script>
+<script src="js/vortex-player.js"></script>
 </body>
 </html>
