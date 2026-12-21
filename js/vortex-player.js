@@ -1,68 +1,165 @@
 /**
- * Vortex Player — mode VidSrc (sans upload)
- * Une seule UI Vortex. Derrière : resolve auto + proxy /api/watch + failover.
- * Aucun nom de lecteur tiers dans l'interface.
+ * Vortex Player — meilleur flux auto (qualité + diversité)
+ * Pour chaque film / épisode : rank des sources, mémoire du flux qui marche,
+ * failover intelligent, diversité si plusieurs options équivalentes.
  */
 (function () {
-  var SERVERS = [
-    function (id, type, s, e) {
+  // rank: plus bas = tenté en premier (qualité / fiabilité perçue)
+  var CATALOG = [
+    { id: "cc", rank: 1, weight: 10, build: function (id, type, s, e) {
       return type === "tv"
         ? "https://vidsrc.cc/v2/embed/tv/" + id + "/" + s + "/" + e
         : "https://vidsrc.cc/v2/embed/movie/" + id;
-    },
-    function (id, type, s, e) {
+    }},
+    { id: "me", rank: 2, weight: 9, build: function (id, type, s, e) {
       return type === "tv"
         ? "https://vidsrc.me/embed/tv?tmdb=" + id + "&season=" + s + "&episode=" + e
         : "https://vidsrc.me/embed/movie?tmdb=" + id;
-    },
-    function (id, type, s, e) {
+    }},
+    { id: "to", rank: 3, weight: 8, build: function (id, type, s, e) {
       return type === "tv"
         ? "https://vidsrc.to/embed/tv/" + id + "/" + s + "/" + e
         : "https://vidsrc.to/embed/movie/" + id;
-    },
-    function (id, type, s, e) {
-      return type === "tv"
-        ? "https://vidsrc.pm/embed/tv/" + id + "/" + s + "/" + e
-        : "https://vidsrc.pm/embed/movie/" + id;
-    },
-    function (id, type, s, e) {
+    }},
+    { id: "link", rank: 4, weight: 8, build: function (id, type, s, e) {
       return type === "tv"
         ? "https://vidlink.pro/tv/" + id + "/" + s + "/" + e
         : "https://vidlink.pro/movie/" + id;
-    },
-    function (id, type, s, e) {
+    }},
+    { id: "auto", rank: 5, weight: 7, build: function (id, type, s, e) {
       return type === "tv"
         ? "https://player.autoembed.cc/embed/tv/" + id + "/" + s + "/" + e
         : "https://player.autoembed.cc/embed/movie/" + id;
-    },
-    function (id, type, s, e) {
+    }},
+    { id: "pm", rank: 6, weight: 7, build: function (id, type, s, e) {
+      return type === "tv"
+        ? "https://vidsrc.pm/embed/tv/" + id + "/" + s + "/" + e
+        : "https://vidsrc.pm/embed/movie/" + id;
+    }},
+    { id: "su", rank: 7, weight: 6, build: function (id, type, s, e) {
       return type === "tv"
         ? "https://embed.su/embed/tv/" + id + "/" + s + "/" + e
         : "https://embed.su/embed/movie/" + id;
-    },
-    function (id, type, s, e) {
+    }},
+    { id: "2e", rank: 8, weight: 6, build: function (id, type, s, e) {
       return type === "tv"
         ? "https://www.2embed.cc/embedtv/" + id + "?s=" + s + "&e=" + e
         : "https://www.2embed.cc/embed/" + id;
-    },
-    function (id, type, s, e) {
+    }},
+    { id: "multi", rank: 9, weight: 5, build: function (id, type, s, e) {
       return type === "tv"
         ? "https://multiembed.mov/directstream.php?video_id=" + id + "&tmdb=1&s=" + s + "&e=" + e
         : "https://multiembed.mov/directstream.php?video_id=" + id + "&tmdb=1";
-    },
-    function (id, type, s, e) {
+    }},
+    { id: "joy", rank: 10, weight: 5, build: function (id, type, s, e) {
       return type === "tv"
         ? "https://vidjoy.pro/embed/tv/" + id + "/" + s + "/" + e
         : "https://vidjoy.pro/embed/movie/" + id;
-    },
+    }},
+    { id: "smash", rank: 11, weight: 4, build: function (id, type, s, e) {
+      return type === "tv"
+        ? "https://player.smashy.stream/tv/" + id + "?s=" + s + "&e=" + e
+        : "https://player.smashy.stream/movie/" + id;
+    }},
+    { id: "plus", rank: 12, weight: 4, build: function (id, type, s, e) {
+      return type === "tv"
+        ? "https://player.vidplus.to/embed/tv/" + id + "/" + s + "/" + e
+        : "https://player.vidplus.to/embed/movie/" + id;
+    }},
   ];
 
-  var idx = 0;
+  var queue = 0;
   var gen = 0;
   var loaded = false;
   var timer = null;
   var hideTimer = null;
   var current = null;
+  var queueList = [];
+
+  function titleKey(c) {
+    if (!c) return "";
+    if (c.type === "tv") return "tv:" + c.id + ":" + (c.season || 1) + ":" + (c.ep || 1);
+    return "movie:" + c.id;
+  }
+
+  function readMemory() {
+    try {
+      return JSON.parse(localStorage.getItem("vx_best_flux") || "{}");
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeMemory(key, sourceId) {
+    try {
+      var m = readMemory();
+      m[key] = { id: sourceId, t: Date.now() };
+      // prune old
+      var keys = Object.keys(m);
+      if (keys.length > 80) {
+        keys
+          .sort(function (a, b) { return (m[a].t || 0) - (m[b].t || 0); })
+          .slice(0, keys.length - 60)
+          .forEach(function (k) { delete m[k]; });
+      }
+      localStorage.setItem("vx_best_flux", JSON.stringify(m));
+    } catch (e) {}
+  }
+
+  function readStats() {
+    try {
+      return JSON.parse(localStorage.getItem("vx_flux_stats") || "{}");
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function bumpStat(sourceId, ok) {
+    try {
+      var st = readStats();
+      if (!st[sourceId]) st[sourceId] = { ok: 0, fail: 0 };
+      if (ok) st[sourceId].ok++;
+      else st[sourceId].fail++;
+      localStorage.setItem("vx_flux_stats", JSON.stringify(st));
+    } catch (e) {}
+  }
+
+  function scoreOf(entry) {
+    var st = readStats()[entry.id] || { ok: 0, fail: 0 };
+    var total = st.ok + st.fail;
+    var success = total ? st.ok / total : 0.55;
+    // diversité légère : bruit aléatoire
+    var noise = Math.random() * 1.5;
+    return entry.weight * 2 + success * 8 - entry.rank * 0.3 + noise;
+  }
+
+  function buildQueue(c) {
+    var key = titleKey(c);
+    var mem = readMemory()[key];
+    var list = CATALOG.slice();
+
+    list.sort(function (a, b) {
+      return scoreOf(b) - scoreOf(a);
+    });
+
+    // si on a un flux mémorisé qui marchait → le mettre en tête
+    if (mem && mem.id) {
+      list.sort(function (a, b) {
+        if (a.id === mem.id) return -1;
+        if (b.id === mem.id) return 1;
+        return 0;
+      });
+    }
+
+    // diversité : parfois swap #2 et #3 pour ne pas toujours le même second choix
+    if (list.length > 3 && Math.random() > 0.5) {
+      var t = list[1];
+      list[1] = list[2];
+      list[2] = t;
+    }
+
+    return list;
+  }
 
   function proxy(url) {
     var enc;
@@ -87,23 +184,24 @@
       '<div class="vx-top">' +
       '  <div class="vx-brand">VORTEX<span>Player</span></div>' +
       '  <div class="vx-heading" id="vxTitle">—</div>' +
-      '  <button type="button" class="vx-icon-btn" id="vxNext" title="Source suivante">↻</button>' +
+      '  <button type="button" class="vx-icon-btn" id="vxNext" title="Meilleur suivant">↻</button>' +
       '  <button type="button" class="vx-icon-btn" id="vxFs" title="Plein écran">⛶</button>' +
       '  <button type="button" class="vx-icon-btn close" id="vxClose" title="Fermer">✕</button>' +
       "</div>" +
       '<div class="vx-stage">' +
-      '  <div class="vx-loading" id="vxLoading"><div class="vx-spinner"></div><p>Vortex Player</p><span id="vxLoadText">Connexion au flux…</span></div>' +
+      '  <div class="vx-loading" id="vxLoading"><div class="vx-spinner"></div><p>Vortex Player</p><span id="vxLoadText">Recherche du meilleur flux…</span></div>' +
       '  <iframe id="vxFrame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin"></iframe>' +
       "</div>" +
       '<div class="vx-bottom vx-bottom-lite">' +
-      '  <span id="vxStatus">Vortex · auto</span>' +
-      '  <span class="vx-hint">Si ça charge pas → bouton ↻</span>' +
+      '  <span id="vxStatus">Vortex · smart</span>' +
+      '  <span class="vx-hint">Auto · qualité + diversité</span>' +
       "</div>";
     ov.appendChild(root);
 
     document.getElementById("vxClose").onclick = closePlayer;
     document.getElementById("vxNext").onclick = function () {
-      loadIndex(idx + 1, "manual");
+      if (queue[queueIndex]) bumpStat(queue[queueIndex].id, false);
+      loadIndex(queueIndex + 1, "manual");
     };
     document.getElementById("vxFs").onclick = function () {
       if (!document.fullscreenElement) ov.requestFullscreen && ov.requestFullscreen();
@@ -116,8 +214,16 @@
       loaded = true;
       if (timer) clearTimeout(timer);
       setLoading(false);
+      var entry = queue[queueIndex];
+      if (entry) {
+        bumpStat(entry.id, true);
+        writeMemory(titleKey(current), entry.id);
+      }
       var st = document.getElementById("vxStatus");
-      if (st) st.textContent = "Vortex · flux " + (idx + 1) + "/" + SERVERS.length;
+      if (st) {
+        st.textContent =
+          "Vortex · meilleur flux " + (queueIndex + 1) + "/" + queue.length;
+      }
     });
 
     root.addEventListener("mousemove", showChrome);
@@ -143,29 +249,41 @@
   }
 
   function loadIndex(i, reason) {
-    if (!current) return;
-    idx = ((i % SERVERS.length) + SERVERS.length) % SERVERS.length;
+    if (!current || !queue.length) return;
+    queueIndex = ((i % queue.length) + queue.length) % queue.length;
     loaded = false;
     var g = ++gen;
-    var raw = SERVERS[idx](
+    var entry = queue[queueIndex];
+    var raw = entry.build(
       String(current.id),
       current.type,
       current.season || 1,
       current.ep || 1
     );
-    setLoading(true, "Vortex · flux " + (idx + 1) + "…");
+
+    setLoading(
+      true,
+      reason === "manual"
+        ? "Source suivante…"
+        : "Meilleur flux · essai " + (queueIndex + 1) + "/" + queue.length
+    );
     var st = document.getElementById("vxStatus");
-    if (st) st.textContent = "Vortex · tentative " + (idx + 1) + (reason ? " · " + reason : "");
+    if (st) {
+      st.textContent =
+        "Vortex · rank " + (queueIndex + 1) + (reason ? " · " + reason : "");
+    }
 
     var frame = document.getElementById("vxFrame");
     if (!frame) return;
     if (timer) clearTimeout(timer);
     frame.src = proxy(raw);
 
+    // timeout → considéré fail, passe au suivant
     timer = setTimeout(function () {
       if (g !== gen || loaded) return;
-      loadIndex(idx + 1, "auto");
-    }, 11000);
+      bumpStat(entry.id, false);
+      loadIndex(queueIndex + 1, "auto");
+    }, 10000);
   }
 
   function openPlayer(id, title, type, season, ep, poster) {
@@ -185,7 +303,7 @@
       season: current.season,
       ep: current.ep,
       poster: current.poster,
-      engine: "vortex-player",
+      engine: "vortex-smart",
     };
 
     var ov = document.getElementById("playerOverlay");
@@ -214,8 +332,9 @@
       }
     } catch (e) {}
 
-    idx = 0;
-    loadIndex(0);
+    queue = buildQueue(current);
+    queueIndex = 0;
+    loadIndex(0, "smart");
     showChrome();
   }
 
@@ -229,6 +348,7 @@
     document.body.style.overflow = "";
     window.currentPlayer = null;
     current = null;
+    queue = [];
   }
 
   function patch() {
@@ -237,11 +357,14 @@
     };
     window.closePlayer = closePlayer;
     window.loadCurrentSource = function () {
-      if (current) loadIndex(idx, "reload");
+      if (current) {
+        queue = buildQueue(current);
+        loadIndex(0, "reload");
+      }
     };
     window.changeSource = function () {};
     window.tryNextSource = function () {
-      loadIndex(idx + 1, "next");
+      loadIndex(queueIndex + 1, "next");
     };
   }
 
@@ -252,8 +375,15 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 10); });
+    document.addEventListener("DOMContentLoaded", function () {
+      setTimeout(boot, 10);
+    });
   } else setTimeout(boot, 10);
 
-  window.VortexPlayer = { open: openPlayer, close: closePlayer };
+  window.VortexPlayer = {
+    open: openPlayer,
+    close: closePlayer,
+    memory: readMemory,
+    stats: readStats,
+  };
 })();
