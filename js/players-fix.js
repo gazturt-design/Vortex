@@ -1,11 +1,20 @@
-/** Dual-path: direct + fetch proxy + expanded sources */
+/** Dual-path: direct + fetch proxy + expanded sources
+ *  Utilise SOURCE_ORDER / VORTEX_SOURCES (sources-rank.js) si présent
+ */
 (function () {
-  const ORDER = [
-    "vidsrc_to", "vidsrc_me", "vidsrc_net", "vidsrc_pm", "vidsrc_cc",
-    "embedsu", "2embed", "vidlink", "autoembed", "nontongo",
-    "vidjoy", "primewire", "multiembed", "moviesapi", "vidplus",
-    "smashystream", "superembed"
+  // Fallback si sources-rank n'est pas encore chargé
+  let ORDER = [
+    "vidsrc_cc", "smashystream", "vidplus", "multiembed",
+    "vidsrc_to", "vidsrc_me", "vidlink", "2embed",
+    "autoembed", "embedsu", "vidsrc_pm", "vidsrc_net",
+    "nontongo", "vidjoy", "primewire", "moviesapi", "superembed"
   ];
+
+  function getOrder() {
+    if (window.VORTEX_SOURCES && window.VORTEX_SOURCES.length) return window.VORTEX_SOURCES;
+    if (window.SOURCE_ORDER && window.SOURCE_ORDER.length) return window.SOURCE_ORDER;
+    return ORDER;
+  }
 
   function urls(source, id, type, season, ep) {
     id = String(id); season = season || 1; ep = ep || 1;
@@ -132,14 +141,15 @@
       smashystream: "Smashy", superembed: "SuperEmbed"
     };
     const current = sel.value;
+    const order = getOrder();
     sel.innerHTML = "";
-    ORDER.forEach((id) => {
+    order.forEach((id) => {
       const o = document.createElement("option");
       o.value = id;
       o.textContent = labels[id] || id;
       sel.appendChild(o);
     });
-    if (ORDER.indexOf(current) >= 0) sel.value = current;
+    if (order.indexOf(current) >= 0) sel.value = current;
   }
 
   async function load() {
@@ -148,10 +158,11 @@
     if (timer) clearTimeout(timer);
     const g = ++gen;
     loaded = false;
+    const order = getOrder();
     syncSelectOptions();
     const sel = document.getElementById("playerSource");
-    let source = (sel && sel.value) || ORDER[idx] || "vidsrc_to";
-    if (ORDER.indexOf(source) >= 0) idx = ORDER.indexOf(source);
+    let source = (sel && sel.value) || order[idx] || "vidsrc_cc";
+    if (order.indexOf(source) >= 0) idx = order.indexOf(source);
     currentCdi = await useCdi();
     const raw = urls(source, cp.id, cp.type || "movie", cp.season || 1, cp.ep || 1);
     const finalUrl = wrap(raw, currentCdi);
@@ -176,8 +187,8 @@
         load();
         return;
       }
-      idx = (idx + 1) % ORDER.length;
-      if (sel) sel.value = ORDER[idx];
+      idx = (idx + 1) % order.length;
+      if (sel) sel.value = order[idx];
       load();
     }, currentCdi ? 16000 : 8000);
   }
@@ -207,9 +218,10 @@
     };
     window.loadCurrentSource = load;
     window.changeSource = function () {
+      const order = getOrder();
       const sel = document.getElementById("playerSource");
       if (sel) {
-        const i = ORDER.indexOf(sel.value);
+        const i = order.indexOf(sel.value);
         idx = i >= 0 ? i : 0;
       }
       load();
@@ -218,12 +230,13 @@
     window.proxyEmbed = function (u) { return wrap(u, currentCdi); };
     window.tryNextSource = function () {
       if (loaded) return;
-      idx = (idx + 1) % ORDER.length;
+      const order = getOrder();
+      idx = (idx + 1) % order.length;
       const sel = document.getElementById("playerSource");
-      if (sel) sel.value = ORDER[idx];
+      if (sel) sel.value = order[idx];
       load();
     };
-    window.VORTEX_SOURCES = ORDER.slice();
+    window.VORTEX_SOURCES = getOrder().slice();
     syncSelectOptions();
     return true;
   }
