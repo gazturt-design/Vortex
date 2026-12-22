@@ -1,140 +1,96 @@
-/**
- * Continue watching — sans animations buggées
- */
+/** Continue watching — single render, no flicker loop */
 (function () {
-  const IMG = "https://image.tmdb.org/t/p/w500";
+  var KEY = "vx_continue_v1";
+  var rendered = false;
 
-  function formatTime(sec) {
-    if (!sec || sec < 1) return "";
-    const m = Math.floor(sec / 60);
-    if (m >= 60) {
-      const h = Math.floor(m / 60);
-      return h + "h" + String(m % 60).padStart(2, "0");
+  function read() {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) || "[]");
+    } catch (e) {
+      return [];
     }
-    return m + " min";
   }
 
-  function formatPct(pct) {
-    if (!pct || pct < 3) return "";
-    if (pct >= 95) return "Presque fini";
-    return Math.round(pct) + "%";
+  function write(list) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(list.slice(0, 24)));
+    } catch (e) {}
   }
 
-  function badgeText(p) {
-    if (p.currentTime && p.currentTime > 30) {
-      return "tu étais à " + formatTime(p.currentTime);
-    }
-    const pct = formatPct(p.pct);
-    if (pct) return pct;
-    return "Reprendre";
-  }
+  window.vxTrackContinue = function (item) {
+    if (!item || !item.id) return;
+    var list = read().filter(function (x) {
+      return String(x.id) !== String(item.id);
+    });
+    list.unshift({
+      id: item.id,
+      title: item.title || item.name || "Titre",
+      type: item.type || item.media_type || "movie",
+      poster: item.poster || item.poster_path || "",
+      season: Number(item.season) || 1,
+      episode: Number(item.episode) || 1,
+      progress: Number(item.progress) || 8,
+      ts: Date.now(),
+    });
+    write(list);
+    rendered = false;
+    renderContinueRow();
+  };
 
   function createContinueCard(p) {
-    const div = document.createElement("div");
-    div.className = "nf-card nf-card-wide vx-continue-card";
-    div.dataset.id = String(p.id);
-
-    const poster = p.poster
-      ? p.poster.startsWith("http")
+    var div = document.createElement("div");
+    div.className = "nf-card vx-continue-card";
+    var src = p.poster
+      ? p.poster.indexOf("http") === 0
         ? p.poster
-        : IMG + p.poster
+        : "https://image.tmdb.org/t/p/w500" + p.poster
       : "";
-    const title = p.title || "";
-    const pct = Math.min(95, Math.max(3, Number(p.pct) || 8));
-    const badge = badgeText(p);
-    const epInfo =
-      p.type === "tv" || p.type === "anime"
-        ? "S" + (p.season || 1) + "E" + (p.episode || 1)
-        : "";
-
+    var badge =
+      (p.type === "tv" || p.type === "serie" ? "S" + (p.season || 1) + " E" + (p.episode || 1) : "Film");
     div.innerHTML =
-      (poster
-        ? '<img src="' + poster + '" alt="" loading="lazy" decoding="async"/>'
-        : "") +
-      '<div class="nf-progress" style="width:' + pct + '%"></div>' +
-      '<div class="vx-continue-badge">' + badge + "</div>" +
-      '<div class="nf-card-overlay">' +
-      '<div class="nf-card-title">' +
-      title +
-      (epInfo ? " · " + epInfo : "") +
+      (src ? '<img src="' + src + '" alt="" loading="lazy" decoding="async" style="opacity:1;transition:none"/>' : "") +
+      '<div class="vx-continue-badge">' +
+      badge +
+      "</div>" +
+      '<div class="nf-progress" style="width:' +
+      Math.min(95, p.progress || 10) +
+      '%"></div>' +
+      '<div class="nf-card-overlay"><div class="nf-card-title">' +
+      (p.title || "") +
       "</div></div>";
-
     div.onclick = function () {
-      if (typeof window.play === "function") {
-        window.play(
-          p.id,
-          title,
-          p.type || "movie",
-          p.season || 1,
-          p.episode || 1,
-          p.poster || ""
-        );
+      if (typeof play === "function") {
+        play(p.id, p.title, p.type === "tv" || p.type === "serie" ? "tv" : "movie", p.season || 1, p.episode || 1, p.poster || "");
       }
     };
-
     return div;
-  }
-
-  function collectItems() {
-    var items = [];
-    if (window.Store && Store.continueList) {
-      try {
-        items = Store.continueList(12) || [];
-      } catch (e) {}
-    }
-    if (!items.length) {
-      try {
-        var hist = JSON.parse(localStorage.getItem("vortex_history") || "[]");
-        items = hist.slice(0, 10).map(function (h) {
-          return {
-            id: h.id,
-            title: h.title || h.name,
-            type: h.media_type || h.type || "movie",
-            poster: h.poster_path || h.poster || "",
-            pct: h.progress || 15,
-            season: h.season || 1,
-            episode: h.episode || 1,
-            t: h.t || Date.now(),
-          };
-        });
-      } catch (e) {}
-    }
-    // dédup par id
-    var seen = {};
-    return items.filter(function (p) {
-      var k = String(p.id) + ":" + (p.season || "") + ":" + (p.episode || "");
-      if (seen[k]) return false;
-      seen[k] = true;
-      return !!p.id;
-    });
   }
 
   function renderContinueRow() {
     var rows = document.getElementById("nfRows");
     if (!rows) return;
-
-    // retire anciennes rows continue + history en double
-    ["row-continue", "row-history"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.remove();
-    });
-
-    var items = collectItems();
-    if (!items.length) return;
-
-    var row = document.createElement("div");
-    row.className = "nf-row vx-continue-row";
-    row.id = "row-continue";
-    row.innerHTML =
-      '<div class="nf-row-title">▶ Continuer à regarder</div>' +
-      '<div class="nf-cards" id="row-continue-cards"></div>';
-
-    rows.insertBefore(row, rows.firstChild);
-
+    var items = read();
+    var existing = document.getElementById("row-continue");
+    if (!items.length) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (rendered && existing) return; // no rebuild flash
+    if (!existing) {
+      existing = document.createElement("div");
+      existing.className = "nf-row vx-continue-row";
+      existing.id = "row-continue";
+      existing.innerHTML =
+        '<div class="nf-row-title">▶ Continuer à regarder</div><div class="nf-cards" id="row-continue-cards"></div>';
+      rows.insertBefore(existing, rows.firstChild);
+    }
     var container = document.getElementById("row-continue-cards");
+    if (!container) return;
+    container.innerHTML = "";
     items.forEach(function (p) {
       container.appendChild(createContinueCard(p));
     });
+    rendered = true;
   }
 
   function injectStyles() {
@@ -142,52 +98,30 @@
     var st = document.createElement("style");
     st.id = "vx-continue-styles";
     st.textContent =
-      /* kill buggy motion on this row */
-      ".vx-continue-row{animation:none!important;transform:none!important;opacity:1!important}" +
-      ".vx-continue-row .nf-card{animation:none!important;transition:transform .2s ease,box-shadow .2s ease!important}" +
-      ".vx-continue-card{position:relative;overflow:hidden}" +
-      ".vx-continue-card img{width:100%;height:100%;object-fit:cover;display:block}" +
+      ".vx-continue-row,.vx-continue-row .nf-card{animation:none!important;transform:none!important;opacity:1!important}" +
+      ".vx-continue-card img{width:100%;height:100%;object-fit:cover;display:block;opacity:1!important;transition:none!important}" +
       ".vx-continue-badge{position:absolute;top:8px;left:8px;z-index:3;background:rgba(0,0,0,.82);color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;pointer-events:none}" +
-      ".vx-continue-card .nf-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#e50914;z-index:4;pointer-events:none}" +
-      ".vx-continue-card .nf-card-overlay{opacity:1;background:linear-gradient(transparent,rgba(0,0,0,.85))}" +
-      ".vx-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(12px);z-index:9999;background:rgba(20,20,20,.94);color:#eee;font-size:13px;padding:10px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.1);opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none}" +
-      ".vx-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}";
+      ".vx-continue-card .nf-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#e50914;z-index:4}" +
+      ".vx-continue-card .nf-card-overlay{opacity:1;background:linear-gradient(transparent,rgba(0,0,0,.85))}";
     document.head.appendChild(st);
   }
 
-  window.vxToast = function (msg, ms) {
-    var t = document.getElementById("vxToast");
-    if (!t) {
-      t = document.createElement("div");
-      t.id = "vxToast";
-      t.className = "vx-toast";
-      document.body.appendChild(t);
-    }
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(t._timer);
-    t._timer = setTimeout(function () {
-      t.classList.remove("show");
-    }, ms || 2600);
-  };
-
   function boot() {
     injectStyles();
-    var tries = 0;
-    function tick() {
-      tries++;
-      if (document.getElementById("nfRows")) renderContinueRow();
-      if (tries < 20) setTimeout(tick, 700);
-    }
-    setTimeout(tick, 900);
+    // one shot after catalog, not a 20-tick loop
+    setTimeout(renderContinueRow, 1200);
+    setTimeout(renderContinueRow, 3500);
     document.addEventListener("vortex:catalog-ready", function () {
-      setTimeout(renderContinueRow, 300);
+      rendered = false;
+      setTimeout(renderContinueRow, 200);
     });
   }
 
-  window.vxRenderContinue = renderContinueRow;
+  window.vxRenderContinue = function () {
+    rendered = false;
+    renderContinueRow();
+  };
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else boot();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
