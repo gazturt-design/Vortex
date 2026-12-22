@@ -66,37 +66,22 @@
     }
   }
 
-  async function buildSlides() {
-    const seen = new Set();
-    const out = [];
+  async function loadPinned(seen, out) {
     for (const p of PINNED) {
+      const key = p.type + p.id;
+      if (seen.has(key)) continue;
       const data = await tmdb(`/${p.type}/${p.id}`);
       if (!isClean(data)) continue;
-      const s = toSlide(data, p.type);
-      if (seen.has(s.type + s.id)) continue;
-      seen.add(s.type + s.id);
-      out.push(s);
+      seen.add(key);
+      out.push(toSlide(data, p.type));
     }
-    await pull("/trending/all/week", 3, seen, out);
-    await pull("/movie/popular", 3, seen, out);
-    await pull("/tv/popular", 3, seen, out);
-    await pull("/movie/top_rated", 2, seen, out);
-    await pull("/tv/top_rated", 2, seen, out);
-    const head = out.slice(0, Math.min(10, PINNED.length));
-    const rest = out.slice(head.length);
-    for (let i = rest.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [rest[i], rest[j]] = [rest[j], rest[i]];
-    }
-    slides = head.concat(rest).slice(0, 80);
-    return slides;
   }
 
-  function ensureCss() {
+  function injectCss() {
     if (document.getElementById("heroCarouselCss")) return;
     const st = document.createElement("style");
     st.id = "heroCarouselCss";
-    st.textContent = `.nf-hero-carousel::before{display:none!important}.nf-hero-layer{position:absolute;inset:-4%;z-index:0;background-size:cover;background-position:center 20%;opacity:0;transition:opacity ${FADE_MS}ms cubic-bezier(.4,0,.2,1);transform:scale(1.05);will-change:opacity,transform}.nf-hero-layer.active{opacity:1;animation:heroKen ${SLIDE_MS}ms ease-in-out forwards}@keyframes heroKen{from{transform:scale(1.05)}to{transform:scale(1.12) translate(-1.5%,-1%)}}.nf-hero-content.nf-fade-text{transition:opacity .55s ease,transform .55s ease,filter .55s ease}.nf-hero-content.nf-fade-text.is-out{opacity:0;transform:translateY(12px);filter:blur(4px)}.nf-hero-progress{position:absolute;left:16px;right:16px;bottom:8px;z-index:12;height:3px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}.nf-hero-progress>i{display:block;height:100%;width:0%;background:#e50914;border-radius:99px}`;
+    st.textContent = `.nf-hero::before{display:none!important;animation:none!important}.nf-hero-layer{position:absolute;inset:-4%;z-index:0;background-size:cover;background-position:center 20%;opacity:0;transition:opacity ${FADE_MS}ms cubic-bezier(.4,0,.2,1);transform:scale(1.05);will-change:opacity,transform}.nf-hero-layer.active{opacity:1;animation:heroKen ${SLIDE_MS}ms ease-in-out forwards}@keyframes heroKen{from{transform:scale(1.05)}to{transform:scale(1.12) translate(-1.5%,-1%)}}.nf-hero-content.nf-fade-text{transition:opacity .55s ease,transform .55s ease,filter .55s ease}.nf-hero-content.nf-fade-text.is-out{opacity:0;transform:translateY(12px);filter:blur(4px)}.nf-hero-progress{position:absolute;left:16px;right:16px;bottom:8px;z-index:12;height:3px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}.nf-hero-progress>i{display:block;height:100%;width:0%;background:#e50914;border-radius:99px}`;
     document.head.appendChild(st);
   }
 
@@ -104,34 +89,52 @@
     const hero = document.querySelector(".nf-hero");
     if (!hero) return null;
     if (layers) return layers;
-    hero.classList.add("nf-hero-carousel");
     const a = document.createElement("div");
     const b = document.createElement("div");
     a.className = "nf-hero-layer active";
     b.className = "nf-hero-layer";
-    hero.insertBefore(b, hero.firstChild);
     hero.insertBefore(a, hero.firstChild);
+    hero.insertBefore(b, hero.firstChild);
     layers = { a, b, active: "a", hero };
     return layers;
   }
 
   function setContent(slide, animate) {
     const content = document.querySelector(".nf-hero-content");
-    const h1 = document.querySelector(".nf-hero h1");
-    const p = document.querySelector(".nf-hero-content p");
-    const badge = document.querySelector(".nf-hero-badge");
-    const playBtn = document.querySelector(".nf-btn-play");
-    const infoBtn = document.querySelector(".nf-btn-info");
+    if (!content) return;
+    content.classList.add("nf-fade-text");
     const apply = () => {
-      if (badge) badge.textContent = (slide.type === "tv" ? "SERIE" : "FILM") + (slide.year ? " \u00b7 " + slide.year : "") + (slide.vote ? " \u00b7 \u2605 " + Number(slide.vote).toFixed(1) : "");
+      const h1 = content.querySelector("h1");
+      const p = content.querySelector("p");
+      const play = content.querySelector(".nf-btn-play");
+      const info = content.querySelector(".nf-btn-info");
       if (h1) h1.textContent = slide.title;
-      if (p) p.textContent = slide.overview || "Decouvre ce titre sur Vortex.";
-      if (playBtn) playBtn.onclick = () => play(slide.id, slide.title, slide.type, 1, 1, slide.poster);
-      if (infoBtn) infoBtn.onclick = () => openDetails(slide.id, slide.type);
+      if (p) p.textContent = (slide.overview || "").slice(0, 180);
+      if (play) {
+        play.onclick = () => playCall(slide);
+      }
+      if (info) {
+        info.onclick = () => {
+          if (typeof openDetails === "function") openDetails(slide.id, slide.type);
+        };
+      }
+      const tags = content.querySelector(".nf-hero-tags");
+      if (tags) {
+        tags.innerHTML = `<span>${slide.year || ""}</span><span>${slide.type === "tv" ? "Série" : "Film"}</span><span>${slide.vote ? slide.vote.toFixed(1) : ""}</span>`;
+      }
     };
-    if (!animate || !content) { apply(); return; }
-    content.classList.add("nf-fade-text", "is-out");
-    setTimeout(() => { apply(); content.classList.remove("is-out"); }, 500);
+    function playCall(slide) {
+      if (typeof play === "function") play(slide.id, slide.title, slide.type, 1, 1, slide.poster);
+    }
+    if (!animate) {
+      apply();
+      return;
+    }
+    content.classList.add("is-out");
+    setTimeout(() => {
+      apply();
+      content.classList.remove("is-out");
+    }, 500);
   }
 
   function restartProgress() {
@@ -162,10 +165,12 @@
     const nextLayer = L.active === "a" ? L.b : L.a;
     const prevLayer = L.active === "a" ? L.a : L.b;
     nextLayer.style.backgroundImage = `url('${slide.backdrop}')`;
-    nextLayer.classList.remove("active");
+    // crossfade: activate next first, then fade out prev (1 frame delay)
     void nextLayer.offsetWidth;
     nextLayer.classList.add("active");
-    prevLayer.classList.remove("active");
+    requestAnimationFrame(function () {
+      prevLayer.classList.remove("active");
+    });
     L.active = L.active === "a" ? "b" : "a";
     setContent(slide, true);
     restartProgress();
@@ -199,40 +204,39 @@
     return document.getElementById(id + "-cards");
   }
 
-  function card(slide) {
-    if (typeof createPortraitCard === "function") {
-      return createPortraitCard({ id: slide.id, title: slide.title, name: slide.title, poster_path: slide.poster, media_type: slide.type });
-    }
+  function card(m) {
+    if (typeof createPortraitCard === "function") return createPortraitCard(m);
     const div = document.createElement("div");
     div.className = "nf-card";
-    const poster = slide.poster ? IMG + slide.poster : "";
-    div.innerHTML = (poster ? `<img src="${poster}" alt="" loading="lazy"/>` : "") + `<div class="nf-card-overlay"><div class="nf-card-title">${slide.title}</div></div>`;
-    div.onclick = () => openDetails(slide.id, slide.type);
+    const poster = m.poster_path ? IMG + m.poster_path : "";
+    const title = m.title || m.name || "";
+    div.innerHTML = poster
+      ? `<img src="${poster}" alt="${title}" loading="lazy" onerror="this.src='';this.classList.add('is-broken')"/>`
+      : `<div style="height:100%;display:grid;place-items:center;color:#666;font-size:12px;padding:8px;text-align:center">${title}</div>`;
+    div.onclick = () => {
+      if (typeof play === "function") play(m.id, title, m.media_type || "movie", 1, 1, m.poster_path || "");
+    };
     return div;
   }
 
-  async function fillCultRows() {
-    const box = ensureRow("row-cultes", "Series & films cultes");
-    if (!box) return;
-    for (const p of PINNED.slice(0, 22)) {
-      const data = await tmdb(`/${p.type}/${p.id}`);
-      if (!data || data.adult || !data.poster_path) continue;
-      box.appendChild(card({ id: data.id, type: p.type, title: data.title || data.name, poster: data.poster_path }));
-    }
+  async function build() {
+    injectCss();
+    const seen = new Set();
+    const out = [];
+    await loadPinned(seen, out);
+    await pull("/trending/all/week", 2, seen, out);
+    await pull("/movie/popular", 2, seen, out);
+    await pull("/tv/popular", 2, seen, out);
+    slides = out.filter((s) => s.backdrop);
+    if (!slides.length) return;
+    startCarousel();
   }
 
-  async function boot() {
-    ensureCss();
-    if (!document.querySelector(".nf-hero")) { setTimeout(boot, 400); return; }
-    await buildSlides();
-    if (slides.length) startCarousel();
-    const waitRows = (n) => {
-      if (document.getElementById("nfRows") && document.querySelector(".nf-row")) { fillCultRows(); return; }
-      if (n < 40) setTimeout(() => waitRows(n + 1), 400);
-    };
-    waitRows(0);
+  function boot() {
+    if (!document.querySelector(".nf-hero")) return;
+    build();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 600));
-  else setTimeout(boot, 600);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 300));
+  else setTimeout(boot, 300);
 })();
