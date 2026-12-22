@@ -1,13 +1,13 @@
-/* Netflix mobile — stable, no opacity traps on cards */
+/* Netflix mobile — bottom nav + clean chrome */
 @media (max-width: 820px) {
   .nf-header {
     position: sticky;
     top: 0;
     z-index: 100;
-    background: linear-gradient(to bottom, #000 40%, transparent);
+    background: linear-gradient(to bottom, #000 55%, transparent);
     padding: 8px 12px 4px;
   }
-  .nf-logo { font-size: 1.15rem; }
+  .nf-logo { display: none !important; }
   .nf-header .nf-right,
   .nf-header .nf-icon-btn,
   .nf-header .nf-avatar,
@@ -15,11 +15,18 @@
     display: none !important;
   }
 
+  .nf-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+  }
+
   .nf-mobile-title {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 1.25rem;
+    font-size: 1.3rem;
     font-weight: 800;
     color: #fff;
   }
@@ -34,6 +41,7 @@
     overflow-x: auto;
     padding: 8px 0 10px;
     scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
   .nf-mobile-pills::-webkit-scrollbar { display: none; }
   .nf-mobile-pill {
@@ -54,27 +62,40 @@
 
   .nf-mobile-tabbar {
     position: fixed;
-    left: 0; right: 0; bottom: 0;
-    z-index: 200;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 500;
     display: flex;
-    background: rgba(0,0,0,.92);
+    background: rgba(0,0,0,.94);
     border-top: 1px solid rgba(255,255,255,.08);
-    padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+    padding: 4px 0 calc(6px + env(safe-area-inset-bottom));
+    backdrop-filter: blur(12px);
   }
   .nf-tab {
     flex: 1;
     background: none;
     border: none;
-    color: #888;
-    font-size: .65rem;
+    color: #7a7a7a;
+    font-size: .62rem;
+    font-weight: 600;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding: 6px 4px;
+    padding: 8px 2px;
+    -webkit-tap-highlight-color: transparent;
   }
-  .nf-tab .ico { font-size: .95rem; font-weight: 700; }
+  .nf-tab .ico {
+    font-size: 1.05rem;
+    line-height: 1;
+    font-weight: 700;
+  }
   .nf-tab.active { color: #fff; }
+
+  .nf-app {
+    padding-bottom: 72px !important;
+  }
 
   .nf-card {
     flex: 0 0 110px !important;
@@ -83,7 +104,8 @@
     transform: none !important;
     animation: none !important;
   }
-  .nf-card img {
+  .nf-card img,
+  .nf-top-img {
     opacity: 1 !important;
     visibility: visible !important;
   }
@@ -91,18 +113,58 @@
   .nf-card:active {
     transform: none !important;
   }
-  /* FIXED: was opacity:0 — caused blank posters */
   .nf-card-overlay {
     opacity: 1 !important;
   }
 
   .nf-hero {
-    min-height: 420px !important;
-    margin: 8px 14px 12px !important;
-    border-radius: 12px !important;
+    min-height: 56vh !important;
+    margin-bottom: 8px;
+  }
+  .nf-hero-content {
+    padding: 0 16px 28px !important;
+  }
+  .nf-hero-content h1 {
+    font-size: 1.75rem !important;
+    margin-bottom: 8px !important;
+  }
+  .nf-hero-content p {
+    font-size: .85rem !important;
+    line-height: 1.35 !important;
+    max-width: 92% !important;
+  }
+  .nf-buttons {
+    gap: 10px !important;
+  }
+  .nf-btn {
+    padding: 10px 16px !important;
+    font-size: .9rem !important;
   }
 
-  body {
-    padding-bottom: 64px;
+  .nf-row {
+    margin-bottom: 18px !important;
+  }
+  .nf-row-title {
+    font-size: .95rem !important;
+    padding: 0 12px 8px !important;
+  }
+  .nf-cards {
+    padding-left: 12px !important;
+    gap: 8px !important;
+  }
+
+  /* hide desktop chrome leftovers */
+  .vx-genre-bar,
+  .vx-mood-bar,
+  .vx-dur-bar {
+    display: none !important;
+  }
+}
+
+@media (min-width: 821px) {
+  .nf-mobile-tabbar,
+  .nf-mobile-pills,
+  .nf-mobile-title {
+    display: none !important;
   }
 }

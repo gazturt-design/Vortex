@@ -1,47 +1,52 @@
-/** Netflix mobile chrome - Accueil / pills / bottom tabs */
+/** Netflix mobile — bottom tabs + simple filters */
 (function () {
+  var isPhone = function () {
+    return window.matchMedia("(max-width:820px)").matches;
+  };
+
   function ensureHeader() {
-    var header = document.querySelector('.nf-header');
+    if (!isPhone()) return;
+    var header = document.querySelector(".nf-header");
     if (!header) return;
 
-    if (!document.getElementById('nfMobileTitle')) {
-      var top = document.createElement('div');
-      top.className = 'nf-header-top';
-      top.id = 'nfHeaderTop';
-
-      var title = document.createElement('div');
-      title.className = 'nf-mobile-title';
-      title.id = 'nfMobileTitle';
-      title.innerHTML = '<span class="n-mark">N</span><span>Accueil</span>';
-
-      var right = header.querySelector('.nf-right');
+    if (!document.getElementById("nfMobileTitle")) {
+      var top = document.createElement("div");
+      top.className = "nf-header-top";
+      top.id = "nfHeaderTop";
+      var title = document.createElement("div");
+      title.className = "nf-mobile-title";
+      title.id = "nfMobileTitle";
+      title.innerHTML = '<span class="n-mark">V</span><span>Accueil</span>';
       top.appendChild(title);
-      if (right) top.appendChild(right);
       header.insertBefore(top, header.firstChild);
     }
 
-    if (!document.getElementById('nfMobilePills')) {
-      var pills = document.createElement('div');
-      pills.className = 'nf-mobile-pills';
-      pills.id = 'nfMobilePills';
-      var items = [
-        { id: 'tv', label: 'Series' },
-        { id: 'movie', label: 'Films' },
-        { id: 'new', label: 'Tout nouveau' },
-        { id: 'cat', label: 'Categories' }
-      ];
-      items.forEach(function (it) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'nf-mobile-pill';
+    // hide clutter
+    header.querySelectorAll(".nf-right, .nf-icon-btn, .nf-avatar, #mnBtn").forEach(function (el) {
+      el.style.display = "none";
+    });
+
+    if (!document.getElementById("nfMobilePills")) {
+      var pills = document.createElement("div");
+      pills.className = "nf-mobile-pills";
+      pills.id = "nfMobilePills";
+      [
+        { id: "all", label: "Tout" },
+        { id: "tv", label: "Series" },
+        { id: "movie", label: "Films" },
+        { id: "anime", label: "Anime" }
+      ].forEach(function (it) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "nf-mobile-pill" + (it.id === "all" ? " active" : "");
         b.textContent = it.label;
         b.dataset.filter = it.id;
         b.onclick = function () {
-          pills.querySelectorAll('.nf-mobile-pill').forEach(function (x) {
-            x.classList.remove('active');
+          pills.querySelectorAll(".nf-mobile-pill").forEach(function (x) {
+            x.classList.remove("active");
           });
-          b.classList.add('active');
-          filterRows(it.id);
+          b.classList.add("active");
+          applyFilter(it.id);
         };
         pills.appendChild(b);
       });
@@ -49,78 +54,128 @@
     }
   }
 
-  function filterRows(f) {
-    document.querySelectorAll('.nf-row').forEach(function (row) {
-      if (f === 'cat' || f === 'new') {
-        row.style.display = '';
-        return;
-      }
-      var title = ((row.querySelector('.nf-row-title') || {}).textContent || '').toLowerCase();
+  function applyFilter(f) {
+    document.querySelectorAll(".nf-row").forEach(function (row) {
+      var title = ((row.querySelector(".nf-row-title") || {}).textContent || "").toLowerCase();
       var show = true;
-      if (f === 'tv') show = /serie|series|tv|anime|manga/.test(title);
-      if (f === 'movie') show = /film|movie|cinema/.test(title) || (!/serie|series|anime/.test(title) && row.id !== 'row-fav');
-      row.style.display = show ? '' : 'none';
+      if (f === "tv") show = /serie|series|tv|drame|comedie|crime|thriller/.test(title) && !/film/.test(title);
+      if (f === "movie") show = /film|movie|cinema|action|aventure|horreur|science/.test(title) || (!/serie|anime|manga/.test(title) && row.id !== "row-fav");
+      if (f === "anime") show = /anime|manga|japonais|japan/.test(title);
+      if (f === "list") show = /ma liste|favori|continuer|continue/.test(title);
+      if (f === "new") show = /nouveau|tendance|top 10|populaire|vedette/.test(title);
+      if (f === "all") show = true;
+      row.style.display = show ? "" : "none";
     });
-    var app = document.getElementById('nfApp');
-    if (app) app.scrollTo({ top: 0, behavior: 'smooth' });
+    var app = document.getElementById("nfApp");
+    if (app) app.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function ensureTabbar() {
-    if (document.getElementById('nfMobileTabbar')) return;
-    var bar = document.createElement('nav');
-    bar.className = 'nf-mobile-tabbar';
-    bar.id = 'nfMobileTabbar';
+    if (!isPhone()) {
+      var old = document.getElementById("nfMobileTabbar");
+      if (old) old.style.display = "none";
+      return;
+    }
+    var bar = document.getElementById("nfMobileTabbar");
+    if (!bar) {
+      bar = document.createElement("nav");
+      bar.className = "nf-mobile-tabbar";
+      bar.id = "nfMobileTabbar";
+      document.body.appendChild(bar);
+    }
+    bar.style.display = "flex";
     bar.innerHTML =
-      '<button type="button" class="nf-tab active" data-tab="home"><span class="ico">H</span>Accueil</button>' +
-      '<button type="button" class="nf-tab" data-tab="clips"><span class="ico">E</span>Extraits</button>' +
-      '<button type="button" class="nf-tab" data-tab="search"><span class="ico">S</span>Recherche</button>' +
-      '<button type="button" class="nf-tab" data-tab="me"><span class="ico">M</span>Mon Vortex</button>';
-    document.body.appendChild(bar);
+      '<button type="button" class="nf-tab active" data-tab="home" aria-label="Accueil">' +
+      '<span class="ico">⌂</span><span>Accueil</span></button>' +
+      '<button type="button" class="nf-tab" data-tab="tv" aria-label="Series">' +
+      '<span class="ico">▤</span><span>Series</span></button>' +
+      '<button type="button" class="nf-tab" data-tab="movie" aria-label="Films">' +
+      '<span class="ico">▣</span><span>Films</span></button>' +
+      '<button type="button" class="nf-tab" data-tab="new" aria-label="Nouvelle">' +
+      '<span class="ico">✦</span><span>Nouvelle</span></button>' +
+      '<button type="button" class="nf-tab" data-tab="list" aria-label="Ma liste">' +
+      '<span class="ico">♡</span><span>Ma liste</span></button>';
 
-    bar.addEventListener('click', function (e) {
-      var t = e.target.closest('.nf-tab');
+    bar.onclick = function (e) {
+      var t = e.target.closest(".nf-tab");
       if (!t) return;
-      bar.querySelectorAll('.nf-tab').forEach(function (x) { x.classList.remove('active'); });
-      t.classList.add('active');
-      var tab = t.getAttribute('data-tab');
-      if (tab === 'search' && typeof openSearch === 'function') openSearch();
-      if (tab === 'me' && typeof openAccount === 'function') openAccount();
-      if (tab === 'home') {
-        var app = document.getElementById('nfApp');
-        if (app) app.scrollTo({ top: 0, behavior: 'smooth' });
-        if (typeof closeSearch === 'function') try { closeSearch(); } catch (err) {}
+      bar.querySelectorAll(".nf-tab").forEach(function (x) {
+        x.classList.remove("active");
+      });
+      t.classList.add("active");
+      var tab = t.getAttribute("data-tab");
+      var title = document.getElementById("nfMobileTitle");
+      var labels = { home: "Accueil", tv: "Series", movie: "Films", new: "Nouvelle", list: "Ma liste" };
+      if (title) title.innerHTML = '<span class="n-mark">V</span><span>' + (labels[tab] || "Accueil") + "</span>";
+
+      if (typeof closeSearch === "function") {
+        try {
+          closeSearch();
+        } catch (err) {}
       }
-      if (tab === 'clips') {
-        var rows = document.getElementById('nfRows');
-        if (rows) rows.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      if (tab === "home") {
+        applyFilter("all");
+        document.querySelectorAll(".nf-mobile-pill").forEach(function (p, i) {
+          p.classList.toggle("active", i === 0);
+        });
+      } else if (tab === "tv") {
+        applyFilter("tv");
+      } else if (tab === "movie") {
+        applyFilter("movie");
+      } else if (tab === "new") {
+        applyFilter("new");
+      } else if (tab === "list") {
+        applyFilter("list");
+        // open account if no list content
+        var any = false;
+        document.querySelectorAll(".nf-row").forEach(function (r) {
+          if (r.style.display !== "none") any = true;
+        });
+        if (!any && typeof openAccount === "function") {
+          try {
+            openAccount();
+          } catch (err) {}
+        }
       }
-    });
+    };
   }
 
-  function heroTags() {
-    var content = document.querySelector('.nf-hero-content');
-    if (!content || content.querySelector('.nf-hero-tags')) return;
-    var tags = document.createElement('div');
-    tags.className = 'nf-hero-tags';
-    tags.innerHTML = '<span>Selection</span><span>Populaire</span><span>VF</span>';
-    var h1 = content.querySelector('h1');
-    if (h1 && h1.nextSibling) content.insertBefore(tags, h1.nextSibling);
-    else content.appendChild(tags);
+  function heroSimplify() {
+    if (!isPhone()) return;
+    var content = document.querySelector(".nf-hero-content");
+    if (!content) return;
+    var p = content.querySelector("p");
+    if (p) {
+      p.style.display = "-webkit-box";
+      p.style.webkitLineClamp = "3";
+      p.style.webkitBoxOrient = "vertical";
+      p.style.overflow = "hidden";
+    }
+    var info = content.querySelector(".nf-btn-info");
+    if (info) info.textContent = "+ Ma liste";
+    var play = content.querySelector(".nf-btn-play");
+    if (play) play.textContent = "Lecture";
+  }
 
-    var info = content.querySelector('.nf-btn-info');
-    if (info) info.textContent = '+ Ma liste';
-    var play = content.querySelector('.nf-btn-play');
-    if (play) play.textContent = 'Lecture';
+  function padBottom() {
+    if (!isPhone()) return;
+    var app = document.getElementById("nfApp");
+    if (app) app.style.paddingBottom = "72px";
   }
 
   function boot() {
     ensureHeader();
     ensureTabbar();
-    heroTags();
+    heroSimplify();
+    padBottom();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
-  setTimeout(boot, 600);
-  setTimeout(boot, 1800);
+  setTimeout(boot, 500);
+  setTimeout(boot, 2000);
+  window.addEventListener("resize", function () {
+    setTimeout(boot, 100);
+  });
 })();
