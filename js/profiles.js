@@ -190,7 +190,7 @@
   let manageMode = false;
 
   function escapeHtml(s) {
-    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(s || "").replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
   }
 
   function renderPicker() {
@@ -205,7 +205,7 @@
       card.innerHTML =
         '<div class="profile-avatar" style="background:' + (p.color || COLORS[0]) + '">' +
         (p.avatar || p.name || "?").charAt(0).toUpperCase() +
-        "</div><div class="profile-name">" + escapeHtml(p.name) + "</div>" +
+        '</div><div class="profile-name">' + escapeHtml(p.name) + '</div>' +
         (manageMode ? '<button type="button" class="profile-edit-btn">\u270e</button>' : "");
       if (!manageMode) {
         card.onclick = (e) => onProfileClick(e, card, p);
@@ -259,7 +259,7 @@
     }
     manageMode = false;
     const btn = document.getElementById("profileManageBtn");
-    if (btn) btn.textContent = "G\u00e9rer les profils";
+    if (btn) btn.textContent = "Gérer les profils";
     renderPicker();
     screen.style.display = "flex";
     void screen.offsetWidth;
@@ -282,17 +282,17 @@
   }
 
   function openCreate() {
-    const name = window.prompt("Nom du profil (max 20 caract\u00e8res)");
+    const name = window.prompt("Nom du profil (max 20 caractères)");
     if (!name || !name.trim()) return;
     addProfile(name.trim()).then(() => renderPicker());
   }
 
   function openEdit(p) {
-    const name = window.prompt("Modifier le pr\u00e9nom / nom du profil", p.name || "");
+    const name = window.prompt("Modifier le prénom / nom du profil", p.name || "");
     if (name === null) return;
     const trimmed = name.trim();
     if (!trimmed) {
-      if (getProfiles().length > 1 && window.confirm("Supprimer le profil \u00ab " + p.name + " \u00bb ?")) {
+      if (getProfiles().length > 1 && window.confirm("Supprimer le profil « " + p.name + " » ?")) {
         removeProfile(p.id).then(() => renderPicker());
       }
       return;
@@ -313,7 +313,7 @@
         '<div class="profile-logo">VORTEX</div>' +
         '<h1 class="profile-title">Qui regarde ?</h1>' +
         '<div class="profile-grid" id="profileGrid"></div>' +
-        '<button type="button" class="profile-manage" id="profileManageBtn">G\u00e9rer les profils</button></div>';
+        '<button type="button" class="profile-manage" id="profileManageBtn">Gérer les profils</button></div>';
       document.body.appendChild(el);
     }
     if (!document.getElementById("profileStyles")) {
@@ -323,31 +323,19 @@
         ".profile-screen{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:#141414;flex-direction:column;opacity:0;transition:opacity .45s cubic-bezier(.22,1,.36,1)}" +
         ".profile-screen.profile-screen-in{opacity:1}.profile-screen.hide{opacity:0;pointer-events:none}" +
         ".profile-inner{text-align:center;padding:24px;max-width:960px;width:100%}" +
-        ".profile-logo{color:#e50914;font-weight:900;font-size:1.6rem;letter-spacing:.08em;margin-bottom:28px;opacity:0;animation:profIn .5s cubic-bezier(.22,1,.36,1) .05s forwards}" +
-        ".profile-title{color:#fff;font-size:clamp(1.6rem,4vw,3rem);font-weight:500;margin:0 0 36px;opacity:0;animation:profIn .55s cubic-bezier(.22,1,.36,1) .12s forwards}" +
+        ".profile-logo{color:#e50914;font-weight:900;font-size:1.6rem;letter-spacing:.08em;margin-bottom:28px}" +
+        ".profile-title{color:#fff;font-size:clamp(1.6rem,4vw,3rem);font-weight:500;margin:0 0 36px}" +
         ".profile-grid{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}" +
-        ".profile-card{width:120px;cursor:pointer;position:relative;opacity:0;transform:translateY(18px) scale(.92);animation:profCardIn .5s cubic-bezier(.22,1,.36,1) forwards;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .35s ease}" +
-        ".profile-card:hover{transform:scale(1.08)}.profile-card:hover .profile-avatar{border-color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.45)}" +
-        ".profile-card-tap .profile-avatar{transform:scale(.92)}.profile-card-selected{z-index:2;transform:scale(1.12)!important}" +
-        ".profile-card-selected .profile-avatar{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.55),0 16px 40px rgba(0,0,0,.5)}" +
-        ".profile-card-fade{opacity:0!important;transform:scale(.85)!important;pointer-events:none}" +
-        ".profile-avatar{width:120px;height:120px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:700;color:#fff;border:3px solid transparent;transition:border-color .3s,box-shadow .35s,transform .2s}" +
+        ".profile-card{width:120px;cursor:pointer;position:relative}" +
+        ".profile-avatar{width:120px;height:120px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:700;color:#fff;border:3px solid transparent}" +
         ".profile-avatar-add{background:#141414;border:3px solid #555;color:#888;font-size:3.2rem}" +
-        ".profile-name{margin-top:12px;color:#808080;font-size:.95rem;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-        ".profile-card:hover .profile-name{color:#fff}" +
-        ".profile-manage{margin-top:40px;background:transparent;border:1px solid #555;color:#808080;padding:10px 22px;font-size:.9rem;cursor:pointer;letter-spacing:.08em;text-transform:uppercase;opacity:0;animation:profIn .5s cubic-bezier(.22,1,.36,1) .35s forwards}" +
-        ".profile-manage:hover{border-color:#fff;color:#fff}" +
-        ".profile-edit-btn{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(0,0,0,.7);color:#fff;cursor:pointer}" +
-        "@keyframes profIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}" +
-        "@keyframes profCardIn{from{opacity:0;transform:translateY(18px) scale(.92)}to{opacity:1;transform:none}}" +
-        ".profile-need-account{position:fixed;inset:0;z-index:9900;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0);padding:20px;transition:background .3s}" +
-        ".profile-need-account.show{background:rgba(0,0,0,.55)}" +
-        ".profile-need-box{width:min(340px,100%);background:rgba(22,22,22,.96);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:24px 20px;text-align:center;transform:scale(.9) translateY(12px);opacity:0;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .35s}" +
-        ".profile-need-account.show .profile-need-box{transform:none;opacity:1}" +
-        ".profile-need-face{font-size:1.1rem;color:#e50914;font-weight:800;letter-spacing:.12em;margin-bottom:10px}" +
-        ".profile-need-text{color:#eee;font-size:1rem;line-height:1.45;margin:0 0 18px}" +
-        ".profile-need-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}" +
-        ".profile-need-btn{padding:10px 16px;border-radius:999px;font-size:.85rem;cursor:pointer}" +
+        ".profile-name{margin-top:12px;color:#808080;font-size:.95rem}" +
+        ".profile-manage{margin-top:40px;background:transparent;border:1px solid #555;color:#808080;padding:10px 22px;cursor:pointer}" +
+        ".profile-need-account{position:fixed;inset:0;z-index:9900;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:20px}" +
+        ".profile-need-box{width:min(340px,100%);background:#161616;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:24px;text-align:center}" +
+        ".profile-need-text{color:#eee;margin:0 0 18px}" +
+        ".profile-need-actions{display:flex;gap:10px;justify-content:center}" +
+        ".profile-need-btn{padding:10px 16px;border-radius:999px;cursor:pointer}" +
         ".profile-need-ghost{background:transparent;border:1px solid #555;color:#ccc}" +
         ".profile-need-main{background:#e50914;border:none;color:#fff;font-weight:700}";
       document.head.appendChild(st);
@@ -356,30 +344,10 @@
     document.getElementById("profileManageBtn")?.addEventListener("click", () => {
       manageMode = !manageMode;
       const btn = document.getElementById("profileManageBtn");
-      if (btn) btn.textContent = manageMode ? "Termin\u00e9" : "G\u00e9rer les profils";
+      if (btn) btn.textContent = manageMode ? "Terminé" : "Gérer les profils";
       renderPicker();
     });
 
-    const av = document.getElementById("nfAvatar");
-    if (av && !av.dataset.profileWired) {
-      av.dataset.profileWired = "1";
-      av.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        sessionStorage.removeItem("vx_profile_picked");
-        showPicker(true);
-      });
-      let last = 0;
-      av.addEventListener("click", (e) => {
-        const now = Date.now();
-        if (now - last < 350) {
-          e.stopPropagation();
-          e.preventDefault();
-          sessionStorage.removeItem("vx_profile_picked");
-          showPicker(true);
-        }
-        last = now;
-      });
-    }
     applyAvatar();
   }
 
@@ -387,14 +355,6 @@
 
   function afterAppReady() {
     wire();
-    const tryShow = () => {
-      const rows = document.getElementById("nfRows");
-      const plat = document.getElementById("platformScreen");
-      const platHidden = !plat || plat.style.display === "none" || plat.classList.contains("hide");
-      if (rows && platHidden) showPicker(false);
-      else setTimeout(tryShow, 400);
-    };
-    setTimeout(tryShow, 700);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", afterAppReady);
