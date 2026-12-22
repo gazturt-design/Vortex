@@ -1,4 +1,4 @@
-/** UI polish: posters morts + animations fluides */
+/** UI polish: posters morts — NO entrance animations, NO hero text blanking */
 (function () {
   var TMDB = 'https://image.tmdb.org/t/p/w500';
   var PLACEHOLDER =
@@ -17,31 +17,25 @@
     var s = document.createElement('style');
     s.id = 'uiPolishCss';
     s.textContent =
-      /* Hero: kill double background + smooth layers */
-      '.nf-hero::before{display:none!important;animation:none!important;}' +
-      '.nf-hero-layer{position:absolute;inset:-4%;z-index:0;background-size:cover;background-position:center 20%;' +
-      'opacity:0;transition:opacity 1.2s cubic-bezier(.4,0,.2,1);transform:scale(1.04);will-change:opacity;}' +
-      '.nf-hero-layer.active{opacity:1;}' +
-      '.nf-hero-content.nf-fade-text{transition:opacity .5s ease,transform .5s ease;}' +
-      '.nf-hero-content.nf-fade-text.is-out{opacity:0;transform:translateY(10px);}' +
-      /* Cards: no janky multi-transforms on mobile */
+      '.nf-hero::before{display:none!important;animation:none!important;content:none!important;}' +
+      '.nf-hero-layer{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center 20%;' +
+      'opacity:0;transition:opacity .9s ease;transform:none!important;animation:none!important;}' +
+      '.nf-hero-layer.active{opacity:1!important;transform:none!important;animation:none!important;}' +
+      '.nf-hero-content,.nf-hero-content.nf-fade-text,.nf-hero-content.is-out{' +
+      'opacity:1!important;transform:none!important;filter:none!important;transition:none!important;}' +
+      '.nf-row,.nf-card,.nf-card-wide,.nf-card img{animation:none!important;opacity:1!important;}' +
       '@media (max-width:820px){' +
       '.nf-card,.nf-card-wide,.nf-card-top .nf-top-img{transition:none!important;transform:none!important;}' +
       '.nf-card:hover,.nf-card-wide:hover{transform:none!important;}' +
       '}' +
       '@media (min-width:821px){' +
-      '.nf-card{transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease;}' +
-      '.nf-card:hover{transform:translateY(-6px) scale(1.04);}' +
+      '.nf-card{transition:transform .25s cubic-bezier(.33,0,0,1),box-shadow .25s ease;}' +
+      '.nf-card:hover{transform:scale(1.08);opacity:1!important;}' +
       '}' +
-      /* Row enter once */
-      '.nf-row.vx-anim-done{animation:none!important;}' +
-      /* Broken poster state */
-      '.nf-card img.is-broken,.nf-top-img.is-broken{object-fit:cover;filter:grayscale(.2);opacity:.85;}' +
-      /* Resume FAB */
-      '#vxResumeFab{transition:opacity .28s ease,transform .28s cubic-bezier(.22,1,.36,1);}' +
+      '.nf-card img.is-broken,.nf-top-img.is-broken{object-fit:cover;}' +
+      '#vxResumeFab{transition:opacity .28s ease,transform .28s ease;}' +
       '#vxResumeFab:not(.show){opacity:0;transform:translateY(12px);pointer-events:none;}' +
       '#vxResumeFab.show{opacity:1;transform:translateY(0);}' +
-      /* Smooth horizontal scroll */
       '.nf-cards{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;}';
     document.head.appendChild(s);
   }
@@ -52,10 +46,8 @@
     if (!src || src === 'null' || src === 'undefined') return '';
     if (src.startsWith('data:')) return src;
     if (src.startsWith('//')) return 'https:' + src;
-    if (src.startsWith('/')) return TMDB.replace('/w500', '') + src; // unlikely
     if (src.indexOf('image.tmdb.org') >= 0) return src;
     if (src.startsWith('http')) return src;
-    // bare tmdb path like /abc.jpg
     if (src.charAt(0) === '/' || /^[a-zA-Z0-9_\/]+\.jpg/.test(src)) {
       return TMDB + (src.charAt(0) === '/' ? src : '/' + src);
     }
@@ -67,6 +59,8 @@
     img.dataset.vxArmed = '1';
     img.decoding = 'async';
     img.loading = img.loading || 'lazy';
+    img.style.opacity = '1';
+    img.style.visibility = 'visible';
     var raw = img.getAttribute('src') || '';
     var norm = normalizeSrc(raw);
     if (norm && norm !== raw) img.setAttribute('src', norm);
@@ -86,7 +80,7 @@
 
   function fixPosters(root) {
     root = root || document;
-    root.querySelectorAll('.nf-card img, .nf-card-top img, .nf-top-img, .nf-hero img').forEach(function (img) {
+    root.querySelectorAll('.nf-card img, .nf-card-top img, .nf-top-img').forEach(function (img) {
       var title = '';
       try {
         var card = img.closest('.nf-card, .nf-card-top');
@@ -99,53 +93,9 @@
     });
   }
 
-  function markRowsAnimated() {
-    document.querySelectorAll('.nf-row').forEach(function (row, i) {
-      if (row.classList.contains('vx-anim-done')) return;
-      // allow first paint animation then freeze
-      setTimeout(function () {
-        row.classList.add('vx-anim-done');
-      }, 900 + i * 40);
-    });
-  }
-
-  function fixHeroLayers() {
-    var hero = document.querySelector('.nf-hero');
-    if (!hero) return;
-    // ensure carousel layers exist and ::before is gone (css handles display:none)
-    var layers = hero.querySelectorAll('.nf-hero-layer');
-    if (layers.length >= 2) {
-      layers.forEach(function (l) {
-        l.style.transition = 'opacity 1.2s cubic-bezier(.4,0,.2,1)';
-      });
-    }
-  }
-
-  function patchCreateCard() {
-    // wrap global helpers if present
-    if (typeof window.createPortraitCard === 'function' && !window.createPortraitCard.__vx) {
-      var orig = window.createPortraitCard;
-      window.createPortraitCard = function (m) {
-        var el = orig.apply(this, arguments);
-        try {
-          var img = el && el.querySelector && el.querySelector('img');
-          if (img) armImg(img, (m && (m.title || m.name)) || '');
-          else if (el && m && m.poster_path) {
-            // force img if missing
-          }
-        } catch (e) {}
-        return el;
-      };
-      window.createPortraitCard.__vx = true;
-    }
-  }
-
   function boot() {
     injectCss();
     fixPosters();
-    fixHeroLayers();
-    markRowsAnimated();
-    patchCreateCard();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -155,19 +105,10 @@
   setTimeout(boot, 3500);
 
   var rows = document.getElementById('nfRows');
-  if (rows) {
-    new MutationObserver(function () {
-      fixPosters(rows);
-      markRowsAnimated();
-    }).observe(rows, { childList: true, subtree: true });
-  } else {
-    setTimeout(function () {
-      var r = document.getElementById('nfRows');
-      if (!r) return;
-      new MutationObserver(function () {
-        fixPosters(r);
-        markRowsAnimated();
-      }).observe(r, { childList: true, subtree: true });
-    }, 800);
+  function observe(r) {
+    if (!r) return;
+    new MutationObserver(function () { fixPosters(r); }).observe(r, { childList: true, subtree: true });
   }
+  observe(rows);
+  if (!rows) setTimeout(function () { observe(document.getElementById('nfRows')); }, 800);
 })();
