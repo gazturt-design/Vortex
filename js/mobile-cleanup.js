@@ -1,15 +1,12 @@
-/** Mobile cleanup — une seule barre filtres, hero visible, posters stables */
+/** Mobile cleanup — une seule barre filtres, hero visible, posters stables, header clean */
 (function () {
   function injectCss() {
     if (document.getElementById('mobileCleanupCss')) return;
     var s = document.createElement('style');
     s.id = 'mobileCleanupCss';
     s.textContent =
-      /* === MOBILE: collapse chrome === */
       '@media (max-width: 820px){' +
-      /* hide extra filter bars — keep only group nav */
       '.vx-genre-bar,.vx-mood-bar,.vx-dur-bar{display:none!important;}' +
-      /* hero must stay visible as poster card */
       '.nf-hero{' +
       'display:flex!important;min-height:420px!important;height:auto!important;' +
       'aspect-ratio:2/3!important;max-height:72vh!important;' +
@@ -28,50 +25,39 @@
       '.nf-hero-badge{display:none!important;}' +
       '.nf-buttons{justify-content:center!important;gap:8px!important;}' +
       '.nf-btn{flex:1!important;max-width:48%!important;}' +
-      /* header less cluttered */
-      '.nf-header .nf-icon-btn{opacity:.9;}' +
-      /* cards never blank out */
       '.nf-card,.nf-card img,.nf-card-wide,.nf-card-wide img{' +
       'opacity:1!important;visibility:visible!important;' +
       'animation:none!important;transform:none!important;' +
       '}' +
       '.nf-row{animation:none!important;opacity:1!important;}' +
-      /* resume FAB above tab bar */
       '.vx-resume-fab,#vxResumeFab{bottom:72px!important;z-index:250!important;}' +
-      /* group nav single line under pills */
-      '.vx-group-nav{position:relative!important;top:auto!important;' +
+      '.vx-group-nav{top:auto;position:relative!important;' +
       'padding:6px 12px 10px!important;background:transparent!important;' +
       'border:none!important;backdrop-filter:none!important;}' +
+      '.nf-header .nf-right,.nf-header .nf-icon-btn,.nf-header .nf-avatar,#mnBtn{display:none!important;}' +
       '}' +
-      /* desktop: still hide mood if genre exists to reduce clutter */
       '@media (min-width:821px){' +
       '.vx-mood-bar{display:none!important;}' +
+      '.nf-header .nf-right,.nf-header .nf-icon-btn,.nf-header .nf-avatar,#mnBtn{display:none!important;}' +
       '}';
     document.head.appendChild(s);
+  }
+
+  function stripHeaderRight() {
+    document.querySelectorAll('.nf-header .nf-right, .nf-header .nf-icon-btn, .nf-header .nf-avatar, #mnBtn').forEach(function (el) {
+      el.remove();
+    });
   }
 
   function dedupeHistoryRows() {
     var rows = document.getElementById('nfRows');
     if (!rows) return;
-    var continues = rows.querySelectorAll('.nf-row');
     var seenContinue = false;
-    continues.forEach(function (row) {
+    rows.querySelectorAll('.nf-row').forEach(function (row) {
       var t = ((row.querySelector('.nf-row-title') || {}).textContent || '').toLowerCase();
       if (/continuer|continue/.test(t)) {
-        if (seenContinue) {
-          row.style.display = 'none';
-        } else {
-          seenContinue = true;
-          row.style.display = '';
-        }
-      }
-    });
-    // hide orphan "S1 E1" strip without proper title if it's a broken progress strip
-    rows.querySelectorAll('.nf-row').forEach(function (row) {
-      if (row.id === 'row-history' || row.id === 'row-continue') return;
-      var title = (row.querySelector('.nf-row-title') || {}).textContent || '';
-      if (!title.trim() && row.querySelectorAll('.nf-card, .nf-card-wide').length) {
-        // keep
+        if (seenContinue) row.style.display = 'none';
+        else { seenContinue = true; row.style.display = ''; }
       }
     });
   }
@@ -82,7 +68,6 @@
       img.dataset.stable = '1';
       img.style.opacity = '1';
       img.style.visibility = 'visible';
-      // prevent removal flicker
       img.addEventListener('load', function () {
         img.style.opacity = '1';
         img.style.visibility = 'visible';
@@ -96,13 +81,11 @@
     var layer = hero.querySelector('.nf-hero-layer.active') || hero.querySelector('.nf-hero-layer');
     if (layer) {
       layer.style.opacity = '1';
-      // if no bg, pull from CSS var
       if (!layer.style.backgroundImage) {
         var bg = getComputedStyle(hero).getPropertyValue('--hero-bg');
         if (bg) layer.style.backgroundImage = bg;
       }
     } else {
-      // restore ::before as fallback only if no layers
       hero.style.backgroundImage = getComputedStyle(hero).getPropertyValue('--hero-bg') || '';
       hero.style.backgroundSize = 'cover';
       hero.style.backgroundPosition = 'center 20%';
@@ -112,12 +95,8 @@
   }
 
   function collapseFilters() {
-    // remove duplicate group navs
     var navs = document.querySelectorAll('#vxGroupNav, .vx-group-nav');
-    navs.forEach(function (n, i) {
-      if (i > 0) n.remove();
-    });
-    // hide genre + mood bars always on small screens via class
+    navs.forEach(function (n, i) { if (i > 0) n.remove(); });
     document.querySelectorAll('.vx-genre-bar, .vx-mood-bar, .vx-dur-bar').forEach(function (el) {
       if (window.matchMedia('(max-width:820px)').matches) el.style.display = 'none';
     });
@@ -125,6 +104,7 @@
 
   function boot() {
     injectCss();
+    stripHeaderRight();
     collapseFilters();
     dedupeHistoryRows();
     stabilizePosters();
@@ -144,12 +124,17 @@
     new MutationObserver(function () {
       clearTimeout(t);
       t = setTimeout(function () {
+        stripHeaderRight();
         collapseFilters();
         dedupeHistoryRows();
         stabilizePosters();
         ensureHeroBackdrop();
       }, 120);
     }).observe(rows, { childList: true, subtree: true });
+    var header = document.querySelector('.nf-header');
+    if (header) {
+      new MutationObserver(function () { stripHeaderRight(); }).observe(header, { childList: true, subtree: true });
+    }
   }
   watch();
 })();
