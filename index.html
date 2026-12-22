@@ -5,51 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>Vortex - Streaming</title>
-  <link rel="stylesheet" href="css/nf.css?v=20261222j" />
-  <link rel="stylesheet" href="css/nf-netflix-pixel.css?v=20261222j" />
-  <link rel="stylesheet" href="css/nf-mobile.css?v=20261222j" />
-  <link rel="stylesheet" href="css/motion.css?v=20261222j" />
-  <link rel="stylesheet" href="css/layout-lock.css?v=20261222j" />
-  <link rel="stylesheet" href="css/nf-desktop.css?v=20261222j" />
-  <link rel="stylesheet" href="css/anim-kill.css?v=20261222j" />
-  <link rel="stylesheet" href="css/perf.css?v=20261222j" />
+  <link rel="stylesheet" href="css/nf.css?v=20261222k" />
+  <link rel="stylesheet" href="css/nf-netflix-pixel.css?v=20261222k" />
+  <link rel="stylesheet" href="css/nf-mobile.css?v=20261222k" />
+  <link rel="stylesheet" href="css/motion.css?v=20261222k" />
+  <link rel="stylesheet" href="css/layout-lock.css?v=20261222k" />
+  <link rel="stylesheet" href="css/nf-desktop.css?v=20261222k" />
+  <link rel="stylesheet" href="css/anim-kill.css?v=20261222k" />
+  <link rel="stylesheet" href="css/perf.css?v=20261222k" />
 </head>
 <body>
-
 <div class="platform-screen" id="platformScreen">
   <div class="platform-logo">VORTEX</div>
   <div class="platform-sub">Selectionnez votre plateforme</div>
   <div class="platform-title">Sur quel appareil etes-vous ?</div>
   <div class="platform-desc">Nous adapterons l'experience pour un rendu optimal.</div>
   <div class="platform-grid">
-    <div class="platform-card" data-platform="android" onclick="selectPlatform('android')">
-      <div class="platform-icon">A</div><div class="platform-name">Android</div>
-    </div>
-    <div class="platform-card" data-platform="ios" onclick="selectPlatform('ios')">
-      <div class="platform-icon">iOS</div><div class="platform-name">iPhone / iPad</div>
-    </div>
-    <div class="platform-card" data-platform="tv" onclick="selectPlatform('tv')">
-      <div class="platform-icon">TV</div><div class="platform-name">TV / Smart TV</div>
-    </div>
-    <div class="platform-card" data-platform="desktop" onclick="selectPlatform('desktop')">
-      <div class="platform-icon">PC</div><div class="platform-name">Ordinateur</div>
-    </div>
+    <div class="platform-card" data-platform="android" onclick="selectPlatform('android')"><div class="platform-icon">A</div><div class="platform-name">Android</div></div>
+    <div class="platform-card" data-platform="ios" onclick="selectPlatform('ios')"><div class="platform-icon">iOS</div><div class="platform-name">iPhone / iPad</div></div>
+    <div class="platform-card" data-platform="tv" onclick="selectPlatform('tv')"><div class="platform-icon">TV</div><div class="platform-name">TV / Smart TV</div></div>
+    <div class="platform-card" data-platform="desktop" onclick="selectPlatform('desktop')"><div class="platform-icon">PC</div><div class="platform-name">Ordinateur</div></div>
   </div>
 </div>
-
 <div class="nf-app" id="nfApp">
   <div class="loading-container" id="loadingContainer">
-    <div class="loading-info">
-      <span class="loading-text" id="loadingText">Chargement du catalogue...</span>
-      <span class="loading-percent" id="loadingPercent">0%</span>
-    </div>
+    <div class="loading-info"><span class="loading-text" id="loadingText">Chargement du catalogue...</span><span class="loading-percent" id="loadingPercent">0%</span></div>
     <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
   </div>
-
-  <div class="nf-header">
-    <div class="nf-logo">VORTEX</div>
-  </div>
-
+  <div class="nf-header"><div class="nf-logo">VORTEX</div></div>
   <div class="nf-hero">
     <div class="nf-hero-content">
       <div class="nf-hero-badge">EN VEDETTE</div>
@@ -61,10 +44,8 @@
       </div>
     </div>
   </div>
-
   <div class="nf-rows" id="nfRows"></div>
 </div>
-
 <div class="search-overlay" id="searchOverlay">
   <div class="search-header">
     <input class="search-input" id="searchInput" placeholder="Titres, genres, anime..." oninput="doSearch(this.value)" />
@@ -72,12 +53,8 @@
   </div>
   <div class="search-results-grid" id="searchResults"></div>
 </div>
-
 <div class="details-modal" id="detailsModal">
-  <div class="dm-backdrop">
-    <img id="dmBackdropImg" alt="" />
-    <button class="dm-close" onclick="closeDetails()">X</button>
-  </div>
+  <div class="dm-backdrop"><img id="dmBackdropImg" alt="" /><button class="dm-close" onclick="closeDetails()">X</button></div>
   <div class="dm-content">
     <h1 class="dm-title" id="dmTitle"></h1>
     <div class="dm-meta" id="dmMeta"></div>
@@ -97,7 +74,6 @@
     </div>
   </div>
 </div>
-
 <div class="player-overlay" id="playerOverlay">
   <div class="player-header">
     <div class="player-title" id="playerTitle">Lecture...</div>
@@ -115,16 +91,15 @@
       <option value="nontongo">Nontongo ★</option>
       <option value="primewire">PrimeWire ★</option>
     </select>
-    <button class="player-btn" onclick="tryNextSource && tryNextSource()" title="Lecteur suivant">Next</button>
-    <button class="player-btn" onclick="toggleFullscreen()" title="Plein ecran">FS</button>
-    <button class="player-btn" onclick="closePlayer()" title="Fermer">Fermer</button>
+    <button class="player-btn" onclick="tryNextSource && tryNextSource()">Next</button>
+    <button class="player-btn" onclick="toggleFullscreen()">FS</button>
+    <button class="player-btn" onclick="closePlayer()">Fermer</button>
   </div>
   <div style="position:relative; flex:1; display:flex; flex-direction:column;">
     <iframe id="playerFrame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin" loading="eager"></iframe>
   </div>
 </div>
-
-<div class="auth-overlay" id="authOverlay" style="display:none;position:fixed;inset:0;z-index:9800;background:rgba(0,0,0,.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px">
+<div class="auth-overlay" id="authOverlay" style="display:none;position:fixed;inset:0;z-index:9800;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:20px">
   <div style="width:min(380px,100%);background:#141414;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:24px">
     <div style="color:#e50914;font-weight:900;font-size:1.4rem;margin-bottom:8px">VORTEX</div>
     <p id="authSubtitle" style="color:#999;font-size:.85rem;margin-bottom:16px">Connexion</p>
@@ -141,48 +116,47 @@
     </p>
   </div>
 </div>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=20261222j"></script>
-<script src="js/cookies.js?v=20261222j"></script>
-<script src="js/auth.js?v=20261222j"></script>
-<script src="js/store.js?v=20261222j"></script>
-<script src="js/profiles.js?v=20261222j"></script>
-<script src="js/edutice.js?v=20261222j"></script>
-<script src="js/nf-app.js?v=20261222j"></script>
-<script src="js/boot-platform.js?v=20261222j"></script>
-<script src="js/players-best.js?v=20261222j"></script>
-<script src="js/player-url-shim.js?v=20261222j"></script>
-<script src="js/players-stable.js?v=20261222j"></script>
-<script src="js/no-adshield.js?v=20261222j"></script>
-<script src="js/tv-nav.js?v=20261222j"></script>
-<script src="js/continue-watching.js?v=20261222j"></script>
-<script src="js/collections.js?v=20261222j"></script>
-<script src="js/smart-search.js?v=20261222j"></script>
-<script src="js/animesama.js?v=20261222j"></script>
-<script src="js/featured-hero.js?v=20261222j"></script>
-<script src="js/catalog-extra.js?v=20261222j"></script>
-<script src="js/catalog-boost.js?v=20261222j"></script>
-<script src="js/movie-night.js?v=20261222j"></script>
-<script src="js/top10-fix.js?v=20261222j"></script>
-<script src="js/ux-boost.js?v=20261222j"></script>
-<script src="js/ux-plus.js?v=20261222j"></script>
-<script src="js/ux-friendly.js?v=20261222j"></script>
-<script src="js/auth-fix.js?v=20261222j"></script>
-<script src="js/auth-session-sync.js?v=20261222j"></script>
-<script src="js/promo-account.js?v=20261222j"></script>
-<script src="js/resume-ep-fix.js?v=20261222j"></script>
-<script src="js/nf-layout.js?v=20261222j"></script>
-<script src="js/nf-mobile.js?v=20261222j"></script>
-<script src="js/nf-desktop.js?v=20261222j"></script>
-<script src="js/ui-polish-fix.js?v=20261222j"></script>
-<script src="js/grouped-ui.js?v=20261222j"></script>
-<script src="js/mobile-cleanup.js?v=20261222j"></script>
-<script src="js/anim-kill.js?v=20261222j"></script>
-<script src="js/perf-nav.js?v=20261222j"></script>
-<script src="js/plus-panel.js?v=20261222j"></script>
-<script src="js/player-ux.js?v=20261222j"></script>
-<script src="js/anti-flicker.js?v=20261222j"></script>
-<script src="js/mobile-force.js?v=20261222j"></script>
+<script src="js/config.js?v=20261222k"></script>
+<script src="js/cookies.js?v=20261222k"></script>
+<script src="js/auth.js?v=20261222k"></script>
+<script src="js/store.js?v=20261222k"></script>
+<script src="js/profiles.js?v=20261222k"></script>
+<script src="js/edutice.js?v=20261222k"></script>
+<script src="js/nf-app.js?v=20261222k"></script>
+<script src="js/boot-platform.js?v=20261222k"></script>
+<script src="js/players-best.js?v=20261222k"></script>
+<script src="js/players-stable.js?v=20261222k"></script>
+<script src="js/player-url-shim.js?v=20261222k"></script>
+<script src="js/no-adshield.js?v=20261222k"></script>
+<script src="js/tv-nav.js?v=20261222k"></script>
+<script src="js/continue-watching.js?v=20261222k"></script>
+<script src="js/collections.js?v=20261222k"></script>
+<script src="js/smart-search.js?v=20261222k"></script>
+<script src="js/animesama.js?v=20261222k"></script>
+<script src="js/featured-hero.js?v=20261222k"></script>
+<script src="js/catalog-extra.js?v=20261222k"></script>
+<script src="js/catalog-boost.js?v=20261222k"></script>
+<script src="js/movie-night.js?v=20261222k"></script>
+<script src="js/top10-fix.js?v=20261222k"></script>
+<script src="js/ux-boost.js?v=20261222k"></script>
+<script src="js/ux-plus.js?v=20261222k"></script>
+<script src="js/ux-friendly.js?v=20261222k"></script>
+<script src="js/auth-fix.js?v=20261222k"></script>
+<script src="js/auth-session-sync.js?v=20261222k"></script>
+<script src="js/promo-account.js?v=20261222k"></script>
+<script src="js/resume-ep-fix.js?v=20261222k"></script>
+<script src="js/nf-layout.js?v=20261222k"></script>
+<script src="js/nf-mobile.js?v=20261222k"></script>
+<script src="js/nf-desktop.js?v=20261222k"></script>
+<script src="js/ui-polish-fix.js?v=20261222k"></script>
+<script src="js/grouped-ui.js?v=20261222k"></script>
+<script src="js/mobile-cleanup.js?v=20261222k"></script>
+<script src="js/anim-kill.js?v=20261222k"></script>
+<script src="js/perf-nav.js?v=20261222k"></script>
+<script src="js/plus-panel.js?v=20261222k"></script>
+<script src="js/player-ux.js?v=20261222k"></script>
+<script src="js/anti-flicker.js?v=20261222k"></script>
+<script src="js/mobile-force.js?v=20261222k"></script>
 </body>
 </html>
