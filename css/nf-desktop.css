@@ -1,0 +1,311 @@
+/* Netflix desktop chrome — exact layout for PC (≥821px) */
+@media (min-width: 821px) {
+  :root {
+    --nf-header-h: 68px;
+    --nf-row-pad: 60px;
+    --nf-card-w: 185px;
+    --nf-card-gap: 5px;
+  }
+
+  /* hide all mobile chrome */
+  .nf-mobile-title,
+  .nf-mobile-pills,
+  .nf-mobile-tabbar,
+  .nf-header-top,
+  #nfMobileTitle,
+  #nfMobilePills,
+  #nfMobileTabbar {
+    display: none !important;
+  }
+
+  /* ===== HEADER ===== */
+  .nf-header {
+    position: fixed !important;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    height: var(--nf-header-h) !important;
+    padding: 0 var(--nf-row-pad) !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 28px !important;
+    background: linear-gradient(180deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,.4) 60%, transparent) !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .nf-header.scrolled {
+    background: rgba(20, 20, 20, 0.97) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .nf-logo {
+    color: #e50914 !important;
+    font-weight: 900 !important;
+    font-size: 1.65rem !important;
+    letter-spacing: -0.6px !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .nf-nav {
+    display: flex !important;
+    align-items: center;
+    gap: 20px;
+    flex: 1;
+    min-width: 0;
+  }
+  .nf-nav-link {
+    background: none !important;
+    border: none !important;
+    color: #e5e5e5 !important;
+    font-size: 0.875rem !important;
+    font-weight: 400 !important;
+    cursor: pointer;
+    padding: 0 !important;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+  .nf-nav-link:hover {
+    color: #b3b3b3 !important;
+  }
+  .nf-nav-link.active {
+    color: #fff !important;
+    font-weight: 600 !important;
+  }
+
+  .nf-right {
+    display: flex !important;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .nf-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: transparent !important;
+    color: #fff !important;
+    font-size: 1.05rem;
+    display: grid;
+    place-items: center;
+    border: none;
+    cursor: pointer;
+  }
+  .nf-icon-btn:hover { opacity: 0.85; }
+  .nf-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 4px !important;
+    background: #e50914 !important;
+    color: #fff !important;
+    font-weight: 800 !important;
+    font-size: 0.8rem !important;
+    display: grid !important;
+    place-items: center !important;
+    cursor: pointer;
+  }
+
+  /* ===== HERO ===== */
+  .nf-hero {
+    position: relative !important;
+    width: 100% !important;
+    height: min(86vh, 780px) !important;
+    min-height: 480px !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 var(--nf-row-pad) 10% !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    overflow: hidden !important;
+    background-color: #111 !important;
+  }
+  .nf-hero-layer {
+    inset: 0 !important;
+  }
+  .nf-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(77deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.35) 35%, transparent 60%),
+      linear-gradient(0deg, #141414 0%, transparent 42%),
+      linear-gradient(180deg, rgba(0,0,0,.5) 0%, transparent 18%);
+  }
+  .nf-hero-content {
+    position: relative !important;
+    z-index: 5 !important;
+    max-width: 40% !important;
+    width: auto !important;
+    min-width: 320px !important;
+    text-align: left !important;
+    padding: 0 !important;
+  }
+  .nf-hero-badge {
+    display: inline-block !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.14em !important;
+    color: #fff !important;
+    text-transform: uppercase !important;
+    margin-bottom: 12px !important;
+  }
+  .nf-hero h1 {
+    font-size: clamp(2.2rem, 4.5vw, 3.6rem) !important;
+    font-weight: 800 !important;
+    line-height: 1.08 !important;
+    margin: 0 0 14px !important;
+    text-shadow: 0 2px 24px rgba(0,0,0,.6);
+  }
+  .nf-hero p {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: #fff !important;
+    font-size: clamp(0.9rem, 1.25vw, 1.15rem) !important;
+    line-height: 1.45 !important;
+    margin: 0 0 20px !important;
+    max-width: 42ch;
+    text-shadow: 0 1px 10px rgba(0,0,0,.55);
+  }
+  .nf-buttons {
+    display: flex !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+  }
+  .nf-btn {
+    min-height: 48px !important;
+    padding: 0 26px !important;
+    border-radius: 4px !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    flex: 0 0 auto !important;
+    max-width: none !important;
+  }
+  .nf-btn-play {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .nf-btn-play:hover { background: rgba(255,255,255,.85) !important; }
+  .nf-btn-info {
+    background: rgba(109, 109, 110, 0.7) !important;
+    color: #fff !important;
+  }
+  .nf-btn-info:hover { background: rgba(109, 109, 110, 0.5) !important; }
+
+  .nf-hero-progress {
+    left: var(--nf-row-pad) !important;
+    right: var(--nf-row-pad) !important;
+    bottom: 12px !important;
+  }
+
+  /* ===== ROWS ===== */
+  .nf-rows {
+    margin-top: -100px !important;
+    padding-bottom: 80px !important;
+    position: relative;
+    z-index: 6;
+  }
+  .nf-row {
+    margin-bottom: 28px !important;
+  }
+  .nf-row-title {
+    padding: 0 var(--nf-row-pad) !important;
+    margin-bottom: 10px !important;
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    color: #e5e5e5 !important;
+    letter-spacing: 0;
+  }
+  .nf-row-title::after {
+    content: " ›";
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    display: inline-block;
+    transform: translateX(-4px);
+    color: #54b9c5;
+    font-weight: 400;
+  }
+  .nf-row:hover .nf-row-title::after {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .nf-cards {
+    gap: var(--nf-card-gap) !important;
+    padding: 8px var(--nf-row-pad) 18px !important;
+    align-items: flex-start !important;
+  }
+  .nf-card {
+    flex: 0 0 var(--nf-card-w) !important;
+    width: var(--nf-card-w) !important;
+    border-radius: 4px !important;
+  }
+  .nf-card-wide {
+    flex: 0 0 280px !important;
+    width: 280px !important;
+  }
+
+  /* Top 10 desktop */
+  .nf-card-top {
+    height: 210px !important;
+    padding-left: 52px !important;
+  }
+  .nf-card-top .nf-top-num,
+  .nf-top-num {
+    font-size: 120px !important;
+  }
+  .nf-card-top .nf-top-img,
+  .nf-card-top img.nf-top-img,
+  .nf-card-top > img {
+    width: 140px !important;
+    height: 210px !important;
+    flex: 0 0 140px !important;
+  }
+  #row-top,
+  .nf-cards#row-top {
+    padding-left: calc(var(--nf-row-pad) - 8px) !important;
+  }
+
+  /* hover scale like Netflix */
+  .nf-card:hover {
+    transform: scale(1.08) !important;
+    z-index: 15 !important;
+    box-shadow: 0 12px 32px rgba(0,0,0,.65);
+    transition: transform 0.25s cubic-bezier(0.33, 0, 0, 1), box-shadow 0.25s ease !important;
+  }
+  .nf-card-wide:hover {
+    transform: scale(1.05) !important;
+  }
+
+  /* group / genre bars desktop */
+  .vx-group-nav {
+    padding: 8px var(--nf-row-pad) 12px !important;
+  }
+  .vx-genre-bar {
+    padding-left: var(--nf-row-pad) !important;
+    padding-right: var(--nf-row-pad) !important;
+  }
+
+  /* resume FAB higher, not over tabbar */
+  .vx-resume-fab, #vxResumeFab {
+    bottom: 28px !important;
+  }
+
+  body {
+    padding-bottom: 0 !important;
+  }
+}
+
+/* ultra-wide */
+@media (min-width: 1400px) {
+  :root {
+    --nf-row-pad: 72px;
+    --nf-card-w: 200px;
+  }
+}
