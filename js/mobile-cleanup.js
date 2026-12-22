@@ -38,13 +38,14 @@
       '}' +
       '@media (min-width:821px){' +
       '.vx-mood-bar{display:none!important;}' +
-      '.nf-header .nf-right,.nf-header .nf-icon-btn,.nf-header .nf-avatar,#mnBtn{display:none!important;}' +
       '}';
     document.head.appendChild(s);
   }
 
   function stripHeaderRight() {
+    if (window.matchMedia('(min-width:821px)').matches) return;
     document.querySelectorAll('.nf-header .nf-right, .nf-header .nf-icon-btn, .nf-header .nf-avatar, #mnBtn').forEach(function (el) {
+      if (el.id === 'nfDesktopRight' || (el.closest && el.closest('#nfDesktopRight'))) return;
       el.remove();
     });
   }

@@ -1,4 +1,4 @@
-/* LAYOUT LOCK — last word on arrangement + animation stability */
+/* LAYOUT LOCK — arrangement + animation stability */
 
 .nf-rows {
   margin-top: -28px !important;
@@ -63,23 +63,16 @@
   aspect-ratio: 16 / 9 !important;
 }
 
-/* no top-right chrome — bottom tabbar owns actions */
-.nf-header .nf-right,
-.nf-header .nf-icon-btn,
-.nf-header .nf-avatar,
-.nf-header-top .nf-right,
-#mnBtn {
-  display: none !important;
-}
-
-@media (hover: hover) and (min-width: 821px) {
-  .nf-card:hover {
-    transform: translateY(-6px) scale(1.05) !important;
-    z-index: 8 !important;
-    box-shadow: 0 14px 28px rgba(0,0,0,.55);
-  }
-}
+/* mobile only: no top-right chrome — bottom tabbar owns actions */
 @media (max-width: 820px) {
+  .nf-header .nf-right,
+  .nf-header .nf-icon-btn,
+  .nf-header .nf-avatar,
+  .nf-header-top .nf-right,
+  #mnBtn {
+    display: none !important;
+  }
+
   .nf-card {
     flex: 0 0 110px !important;
     width: 110px !important;
@@ -243,45 +236,6 @@
   color: #000;
   border-color: transparent;
 }
-.vx-featured-banner {
-  margin: 8px 16px 16px;
-  border-radius: 12px;
-  overflow: hidden;
-  position: relative;
-  min-height: 160px;
-  background: #111;
-}
-.vx-featured-banner .bg {
-  position: absolute; inset: 0;
-  background-size: cover;
-  background-position: center 20%;
-}
-.vx-featured-banner .shade {
-  position: absolute; inset: 0;
-  background: linear-gradient(90deg, rgba(0,0,0,.9) 15%, rgba(0,0,0,.25) 75%, transparent);
-}
-.vx-featured-banner .body {
-  position: relative; z-index: 2;
-  padding: 18px 16px;
-  max-width: 70%;
-}
-.vx-featured-banner h3 {
-  margin: 0 0 6px;
-  font-size: 1.35rem;
-  font-weight: 900;
-}
-.vx-featured-banner p {
-  margin: 0 0 12px;
-  color: #ccc;
-  font-size: .8rem;
-}
-.vx-featured-banner .actions { display: flex; gap: 8px; }
-.vx-featured-banner button {
-  border: none; border-radius: 6px;
-  padding: 10px 14px; font-weight: 750; cursor: pointer;
-}
-.vx-featured-banner .play { background: #fff; color: #000; }
-.vx-featured-banner .info { background: rgba(109,109,110,.55); color: #fff; }
 
 #vxResumeFab {
   transition: opacity .25s ease, transform .25s ease !important;
