@@ -63,6 +63,15 @@
   aspect-ratio: 16 / 9 !important;
 }
 
+/* no top-right chrome — bottom tabbar owns actions */
+.nf-header .nf-right,
+.nf-header .nf-icon-btn,
+.nf-header .nf-avatar,
+.nf-header-top .nf-right,
+#mnBtn {
+  display: none !important;
+}
+
 @media (hover: hover) and (min-width: 821px) {
   .nf-card:hover {
     transform: translateY(-6px) scale(1.05) !important;
@@ -81,7 +90,6 @@
   }
   .nf-card-overlay { opacity: 1 !important; }
 
-  /* ONE filter system only */
   .vx-genre-bar,
   .vx-mood-bar,
   .vx-dur-bar {
@@ -128,7 +136,6 @@
   }
 }
 
-/* TOP 10 */
 #row-top,
 .nf-cards#row-top {
   display: flex !important;
