@@ -1,92 +1,115 @@
-/* Fluid motion — disabled on TV + continue row */
-@media (prefers-reduced-motion: no-preference) {
-  body:not(.tv-mode) .nf-card:not(.vx-continue-card),
-  body:not(.tv-mode) .nf-card-wide:not(.vx-continue-card),
-  body:not(.tv-mode) .nf-card-top,
-  body:not(.tv-mode) .nf-btn,
-  body:not(.tv-mode) .nf-icon-btn,
-  body:not(.tv-mode) .platform-card,
-  body:not(.tv-mode) .dm-btn-play,
-  body:not(.tv-mode) .dm-btn-fav,
-  body:not(.tv-mode) .dm-season-btn,
-  body:not(.tv-mode) .dm-episode,
-  body:not(.tv-mode) .vx-genre-chip,
-  body:not(.tv-mode) .vx-mood-chip {
-    transition:
-      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.35s ease,
-      background 0.3s ease,
-      border-color 0.3s ease;
-  }
+/* motion.css — STABILIZED
+   Previous vxRowIn / vxFadeIn started at opacity:0 and re-fired on every
+   DOM rebuild → posters flashed blank. Catalog motion is OFF.
+   Only intentional UI transitions remain (modals / player / seek). */
 
-  body:not(.tv-mode) .nf-card:not(.vx-continue-card):hover {
-    transform: translateY(-10px) scale(1.05);
-    z-index: 12;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
-  }
-
-  body:not(.tv-mode) .nf-card-wide:not(.vx-continue-card):hover {
-    transform: translateY(-8px) scale(1.03);
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
-  }
-
-  body:not(.tv-mode) .nf-card-top:hover .nf-top-img {
-    transform: translateY(-8px) scale(1.05);
-    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
-  }
-
-  body:not(.tv-mode) .nf-btn:hover {
-    transform: scale(1.04);
-  }
-
-  body:not(.tv-mode) .nf-btn:active,
-  body:not(.tv-mode) .nf-card:not(.vx-continue-card):active {
-    transform: scale(0.98);
-  }
-
-  body:not(.tv-mode) .nf-app.revealed {
-    animation: vxFadeIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  body:not(.tv-mode) .nf-row:not(.vx-continue-row) {
-    animation: vxRowIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  body:not(.tv-mode) .details-modal.active {
-    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  body:not(.tv-mode) .search-overlay.active {
-    transition: opacity 0.35s ease;
-  }
-
-  body:not(.tv-mode) .player-overlay.active {
-    animation: vxFadeIn 0.3s ease both;
-  }
-
-  body:not(.tv-mode) .nf-card-overlay {
-    transition: opacity 0.35s ease;
-  }
-
-  body:not(.tv-mode) .nf-cards {
-    scroll-behavior: smooth;
-  }
-}
-
-@keyframes vxFadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes vxRowIn {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* Continue row: always stable */
+/* kill every catalog entrance animation */
+.nf-app,
+.nf-app.revealed,
+.nf-row,
+.nf-row:not(.vx-continue-row),
+.nf-cards,
+.nf-card,
+.nf-card-wide,
+.nf-card-top,
+.nf-card img,
+.nf-card-wide img,
+.nf-top-img,
 .vx-continue-row,
-.vx-continue-row * {
+#row-history,
+#row-continue {
   animation: none !important;
+  animation-name: none !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  opacity: 1 !important;
+}
+
+/* cards stay fully visible; no opacity transition on the card itself */
+.nf-card,
+.nf-card-wide,
+.nf-card-top {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+}
+
+.nf-card img,
+.nf-card-wide img,
+.nf-top-img {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+}
+
+/* desktop hover only — never opacity */
+@media (hover: hover) and (min-width: 821px) {
+  body:not(.tv-mode) .nf-card:not(.vx-continue-card):hover {
+    transform: translateY(-8px) scale(1.04) !important;
+    z-index: 12;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease !important;
+  }
+  body:not(.tv-mode) .nf-card-wide:not(.vx-continue-card):hover {
+    transform: translateY(-6px) scale(1.03) !important;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease !important;
+  }
+}
+
+@media (max-width: 820px) {
+  .nf-card:hover,
+  .nf-card:active,
+  .nf-card-wide:hover,
+  .nf-card-wide:active {
+    transform: none !important;
+  }
+}
+
+/* overlays / player — soft fade only, not catalog */
+.details-modal.active,
+.search-overlay.active,
+.player-overlay.active {
+  transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* hero layers: opacity crossfade only — NO ken burns, NO scale, NO blank frame */
+.nf-hero-layer {
+  animation: none !important;
+  transform: none !important;
+  will-change: opacity !important;
+}
+.nf-hero-layer.active {
+  opacity: 1 !important;
+  animation: none !important;
+  transform: none !important;
+}
+.nf-hero::before {
+  display: none !important;
+  animation: none !important;
+}
+.nf-hero-content,
+.nf-hero-content.nf-fade-text,
+.nf-hero-content.nf-fade-text.is-out {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  transition: none !important;
+}
+
+/* keyframes neutralized */
+@keyframes vxFadeIn {
+  from { opacity: 1; transform: none; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes vxRowIn {
+  from { opacity: 1; transform: none; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kenBurns {
+  from { transform: none; }
+  to { transform: none; }
+}
+@keyframes heroKen {
+  from { transform: none; }
+  to { transform: none; }
 }
