@@ -1,4 +1,4 @@
-/** Promo compte — une seule fois, discret */
+/** Promo compte — une seule fois */
 (function () {
   var KEY = "vx_promo_seen_v2";
 
@@ -41,41 +41,44 @@
 
     var box = document.createElement("div");
     box.id = "vxPromoBox";
-    box.setAttribute(
-      "style",
+    box.style.cssText =
       "position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;" +
-        "background:rgba(0,0,0,.55);padding:20px"
-    );
-    box.innerHTML =
-      '<div style="width:min(340px,100%);background:#161616;border:1px solid rgba(255,255,255,.12);' +
-      "border-radius:16px;padding:22px 18px;text-align:left">" +
-      '<div style="color:#e50914;font-weight:900;margin-bottom:8px">VORTEX</div>' +
-      '<p style="color:#ddd;font-size:.92rem;line-height:1.45;margin:0 0 16px">' +
+      "background:rgba(0,0,0,.55);padding:20px";
+
+    var inner = document.createElement("div");
+    inner.style.cssText =
+      "width:min(340px,100%);background:#161616;border:1px solid rgba(255,255,255,.12);" +
+      "border-radius:16px;padding:22px 18px;text-align:left";
+
+    inner.innerHTML =
+      "<div style=\"color:#e50914;font-weight:900;margin-bottom:8px\">VORTEX</div>" +
+      "<p style=\"color:#ddd;font-size:.92rem;line-height:1.45;margin:0 0 16px\">" +
       "Avec un compte, vous gardez votre historique et reprenez vos series plus tard.</p>" +
-      '<div style="display:flex;gap:10px;justify-content:flex-end">' +
-      '<button type="button" id="promoLater" style="padding:10px 14px;border-radius:999px;' +
-      "background:transparent;border:1px solid #555;color:#ccc;font-size:.85rem">Plus tard</button>" +
-      '<button type="button" id="promoCreate" style="padding:10px 14px;border-radius:999px;' +
-      "background:#e50914;border:none;color:#fff;font-weight:700;font-size:.85rem">Creer un compte</button>" +
-      "</div></div>";
+      "<div style=\"display:flex;gap:10px;justify-content:flex-end\">" +
+      "<button type=\"button\" id=\"promoLater\" style=\"padding:10px 14px;border-radius:999px;" +
+      "background:transparent;border:1px solid #555;color:#ccc;font-size:.85rem\">Plus tard</button>" +
+      "<button type=\"button\" id=\"promoCreate\" style=\"padding:10px 14px;border-radius:999px;" +
+      "background:#e50914;border:none;color:#fff;font-weight:700;font-size:.85rem\">Creer un compte</button>" +
+      "</div>";
+
+    box.appendChild(inner);
+    document.body.appendChild(box);
 
     function dismiss() {
       mark();
       box.remove();
     }
 
-    document.body.appendChild(box);
     box.addEventListener("click", function (e) {
       if (e.target === box) dismiss();
     });
-    box.querySelector("#promoLater").addEventListener("click", dismiss);
-    box.querySelector("#promoCreate").addEventListener("click", function () {
+    inner.querySelector("#promoLater").addEventListener("click", dismiss);
+    inner.querySelector("#promoCreate").addEventListener("click", function () {
       dismiss();
       goRegister();
     });
   }
 
-  // delay, only once ever
   setTimeout(function () {
     if (!seen()) show();
   }, 2500);
