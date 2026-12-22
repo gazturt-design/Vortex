@@ -22,11 +22,9 @@
       ".nf-card{transition:none!important;transform:none!important;opacity:1!important;animation:none!important}" +
       ".nf-card-overlay{opacity:1!important}" +
       ".vx-resume-fab,#vxResumeFab{bottom:90px!important;z-index:900!important}" +
-      /* hero keeps opacity crossfade only */
       ".nf-hero-layer{animation:none!important;transform:none!important}" +
       ".nf-hero-content{z-index:2}" +
       "}" +
-      /* Plus panel */
       "#vxPlusPanel{position:fixed;inset:0;z-index:100000;background:#0b0b0b;display:none;flex-direction:column;overflow:auto;padding:0 0 90px}" +
       "#vxPlusPanel.open{display:flex}" +
       "#vxPlusPanel .pp-head{padding:18px 18px 10px;display:flex;align-items:center;justify-content:space-between}" +
@@ -91,7 +89,6 @@
       return;
     }
 
-    // home / soon — close search
     try {
       if (typeof closeSearch === "function") closeSearch();
       var sov = document.getElementById("searchOverlay");
@@ -104,7 +101,10 @@
     document.querySelectorAll(".nf-row").forEach(function (row) {
       var k = rowKind(row);
       var show = true;
-      if (tab === "soon") show = k === "soon" || k === "hot" || /nouveau|tendance|prochain|affiche/.test(((row.querySelector(".nf-row-title") || {}).textContent || "").toLowerCase());
+      if (tab === "soon") {
+        var title = ((row.querySelector(".nf-row-title") || {}).textContent || "").toLowerCase();
+        show = k === "soon" || k === "hot" || /nouveau|tendance|prochain|affiche/.test(title);
+      }
       if (tab === "home") show = true;
       row.style.display = show ? "" : "none";
     });
@@ -114,22 +114,29 @@
     if (app) app.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function correctTabs(bar) {
+    return bar && /Recherche/i.test(bar.textContent || "") && /Prochainement/i.test(bar.textContent || "") && /Plus/i.test(bar.textContent || "");
+  }
+
   function buildTabbar() {
     if (!PHONE()) {
       var hide = document.getElementById("nfMobileTabbar");
       if (hide) hide.style.display = "none";
       return;
     }
-    var existing = document.getElementById("nfMobileTabbar");
-    if (existing && existing.dataset.locked === "2") return;
+
+    var bar = document.getElementById("nfMobileTabbar");
+    if (bar && correctTabs(bar) && bar.dataset.bound === "1") return;
 
     document.querySelectorAll(".nf-mobile-tabbar,#nfMobileTabbar").forEach(function (el) {
       el.remove();
     });
-    var bar = document.createElement("nav");
+
+    bar = document.createElement("nav");
     bar.className = "nf-mobile-tabbar";
     bar.id = "nfMobileTabbar";
     bar.dataset.locked = "2";
+    bar.dataset.bound = "1";
     bar.innerHTML =
       '<button type="button" class="nf-tab active" data-tab="home"><span class="ico">⌂</span>Accueil</button>' +
       '<button type="button" class="nf-tab" data-tab="search"><span class="ico">⌕</span>Recherche</button>' +
@@ -169,34 +176,6 @@
       top.innerHTML = '<div class="nf-mobile-title" id="nfMobileTitle"><span class="n-mark">V</span><span>Accueil</span></div>';
       header.insertBefore(top, header.firstChild);
     }
-    // simple pills under title
-    if (!document.getElementById("nfMobilePills")) {
-      var pills = document.createElement("div");
-      pills.className = "nf-mobile-pills";
-      pills.id = "nfMobilePills";
-      ["Tout", "Series", "Films"].forEach(function (label, i) {
-        var b = document.createElement("button");
-        b.type = "button";
-        b.className = "nf-mobile-pill" + (i === 0 ? " active" : "");
-        b.textContent = label;
-        b.onclick = function (e) {
-          e.preventDefault();
-          pills.querySelectorAll(".nf-mobile-pill").forEach(function (x) {
-            x.classList.remove("active");
-          });
-          b.classList.add("active");
-          document.querySelectorAll(".nf-row").forEach(function (row) {
-            var k = rowKind(row);
-            var show = true;
-            if (label === "Series") show = k === "tv" || k === "anime" || k === "list" || k === "hot";
-            if (label === "Films") show = k === "movie" || k === "list" || k === "hot";
-            row.style.display = show ? "" : "none";
-          });
-        };
-        pills.appendChild(b);
-      });
-      header.appendChild(pills);
-    }
   }
 
   function run() {
@@ -208,15 +187,15 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
   else run();
-  setTimeout(run, 500);
-  setTimeout(function () {
-    css();
-    killChips();
-  }, 2000);
+  setTimeout(run, 300);
+  setTimeout(run, 1200);
+  setTimeout(run, 2500);
 
   var obs = new MutationObserver(function () {
     if (!PHONE()) return;
     killChips();
+    var bar = document.getElementById("nfMobileTabbar");
+    if (!correctTabs(bar)) buildTabbar();
   });
   if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   else
