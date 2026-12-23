@@ -1,16 +1,6 @@
-/** Nuclear play — working embeds + soft fade open/close */
+/** Nuclear play — iframe sans sandbox, embeds qui marchent */
 (function () {
   var SOURCES = [
-    {
-      key: "peachify",
-      label: "Peachify ★★★",
-      movie: function (id) {
-        return "https://peachify.net/movie/" + id;
-      },
-      tv: function (id, s, e) {
-        return "https://peachify.net/tv/" + id + "/" + s + "/" + e;
-      }
-    },
     {
       key: "vidsrc_to",
       label: "VidSrc.to ★★★",
@@ -19,6 +9,16 @@
       },
       tv: function (id, s, e) {
         return "https://vidsrc.to/embed/tv/" + id + "/" + s + "/" + e;
+      }
+    },
+    {
+      key: "vidsrc_cc",
+      label: "VidSrc.cc ★★★",
+      movie: function (id) {
+        return "https://vidsrc.cc/v2/embed/movie/" + id;
+      },
+      tv: function (id, s, e) {
+        return "https://vidsrc.cc/v2/embed/tv/" + id + "/" + s + "/" + e;
       }
     },
     {
@@ -32,13 +32,20 @@
       }
     },
     {
-      key: "vidsrc_me",
-      label: "VidSrc.me ★★",
+      key: "multiembed",
+      label: "MultiEmbed ★★★",
       movie: function (id) {
-        return "https://vidsrc.me/embed/movie/" + id;
+        return "https://multiembed.mov/?video_id=" + id + "&tmdb=1";
       },
       tv: function (id, s, e) {
-        return "https://vidsrc.me/embed/tv/" + id + "/" + s + "/" + e;
+        return (
+          "https://multiembed.mov/?video_id=" +
+          id +
+          "&tmdb=1&s=" +
+          s +
+          "&e=" +
+          e
+        );
       }
     },
     {
@@ -70,6 +77,26 @@
       tv: function (id, s, e) {
         return "https://111movies.com/tv/" + id + "/" + s + "/" + e;
       }
+    },
+    {
+      key: "autoembed",
+      label: "AutoEmbed ★★",
+      movie: function (id) {
+        return "https://player.autoembed.cc/embed/movie/" + id;
+      },
+      tv: function (id, s, e) {
+        return "https://player.autoembed.cc/embed/tv/" + id + "/" + s + "/" + e;
+      }
+    },
+    {
+      key: "peachify",
+      label: "Peachify ★",
+      movie: function (id) {
+        return "https://peachify.net/movie/" + id;
+      },
+      tv: function (id, s, e) {
+        return "https://peachify.net/tv/" + id + "/" + s + "/" + e;
+      }
     }
   ];
 
@@ -87,16 +114,14 @@
       "#playerOverlay.player-overlay.active{" +
       "display:flex!important;pointer-events:auto!important;visibility:visible!important;" +
       "animation:vxPlayerIn .38s cubic-bezier(.22,1,.36,1) both}" +
-      "#playerOverlay.player-overlay.vx-out{" +
-      "animation:vxPlayerOut .28s ease both!important}" +
+      "#playerOverlay.player-overlay.vx-out{animation:vxPlayerOut .28s ease both!important}" +
       "@keyframes vxPlayerIn{from{opacity:0}to{opacity:1}}" +
       "@keyframes vxPlayerOut{from{opacity:1}to{opacity:0}}" +
-      "#playerOverlay #playerFrame{" +
+      "#playerOverlay #playerFrame," +
+      "#playerOverlay iframe#playerFrame{" +
       "flex:1 1 auto!important;width:100%!important;height:100%!important;" +
       "min-height:60vh!important;border:0!important;background:#000!important}" +
-      "#playerOverlay .player-header{position:relative;z-index:2;flex:0 0 auto;" +
-      "animation:vxHeaderIn .4s cubic-bezier(.22,1,.36,1) .08s both}" +
-      "@keyframes vxHeaderIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}";
+      "#playerOverlay .player-header{position:relative;z-index:2;flex:0 0 auto}";
     document.head.appendChild(s);
   }
 
@@ -132,8 +157,41 @@
       o.textContent = s.label;
       sel.appendChild(o);
     });
-    if (cur) sel.value = cur;
-    if (!sel.value) sel.value = "peachify";
+    if (cur && SOURCES.some(function (s) { return s.key === cur; })) sel.value = cur;
+    else sel.value = SOURCES[0].key;
+  }
+
+  /** Recreate iframe WITHOUT sandbox — required by vidsrc/peachify/vidrift */
+  function cleanFrame() {
+    var old = document.getElementById("playerFrame");
+    if (!old || !old.parentNode) return null;
+    var parent = old.parentNode;
+    var f = document.createElement("iframe");
+    f.id = "playerFrame";
+    f.setAttribute(
+      "allow",
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share; " +
+        "fullscreen *"
+    );
+    f.setAttribute("allowfullscreen", "true");
+    f.setAttribute("webkitallowfullscreen", "true");
+    f.setAttribute("mozallowfullscreen", "true");
+    f.setAttribute("frameborder", "0");
+    f.setAttribute("scrolling", "no");
+    f.setAttribute("loading", "eager");
+    // critical: never set sandbox
+    f.removeAttribute("sandbox");
+    f.style.cssText =
+      "flex:1;width:100%;height:100%;min-height:60vh;border:0;background:#000";
+    parent.replaceChild(f, old);
+    return f;
+  }
+
+  function stripSandboxLoop() {
+    var f = document.getElementById("playerFrame");
+    if (f && f.hasAttribute("sandbox")) {
+      f.removeAttribute("sandbox");
+    }
   }
 
   function openOverlay() {
@@ -143,7 +201,6 @@
     if (!ov) return null;
     ov.classList.remove("vx-out");
     ov.classList.remove("active");
-    // reflow so fade replay
     void ov.offsetWidth;
     ov.classList.add("active");
     ov.style.display = "flex";
@@ -151,16 +208,18 @@
   }
 
   function setFrame(url) {
-    var frame = document.getElementById("playerFrame");
-    if (!frame) return;
-    frame.style.cssText =
-      "flex:1;width:100%;height:100%;min-height:60vh;border:0;background:#000";
-    frame.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
-    frame.setAttribute("allowfullscreen", "true");
-    frame.src = "about:blank";
-    setTimeout(function () {
-      frame.src = url;
-    }, 40);
+    var frame = cleanFrame();
+    if (!frame) {
+      frame = document.getElementById("playerFrame");
+      if (!frame) return;
+      frame.removeAttribute("sandbox");
+    }
+    frame.removeAttribute("sandbox");
+    frame.src = url;
+    // keep stripping if anything re-adds it
+    setTimeout(stripSandboxLoop, 100);
+    setTimeout(stripSandboxLoop, 500);
+    setTimeout(stripSandboxLoop, 1500);
   }
 
   function play(id, title, type, season, episode, poster) {
@@ -224,6 +283,12 @@
     if (!cp) return;
     var sel = document.getElementById("playerSource");
     var key = sel && sel.value ? sel.value : SOURCES[0].key;
+    for (var i = 0; i < SOURCES.length; i++) {
+      if (SOURCES[i].key === key) {
+        srcIdx = i;
+        break;
+      }
+    }
     setFrame(buildUrl(key, cp.id, cp.type, cp.season, cp.episode));
   }
 
@@ -264,7 +329,7 @@
       season = o.season != null ? o.season : season;
       ep = o.episode != null ? o.episode : o.ep != null ? o.ep : ep;
     }
-    return buildUrl(source || "peachify", id, type, season, ep);
+    return buildUrl(source || SOURCES[0].key, id, type, season, ep);
   }
 
   function install() {
@@ -275,6 +340,11 @@
     window.getPlayerUrl = getPlayerUrl;
     fillSelect();
     css();
+    // permanent sandbox guard
+    if (!window.__vxSandboxGuard) {
+      window.__vxSandboxGuard = true;
+      setInterval(stripSandboxLoop, 2000);
+    }
   }
 
   install();
