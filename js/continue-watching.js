@@ -1,8 +1,7 @@
-/** Continue watching — zero flicker (in-place DOM, no img reload) */
+/** Continue watching — toujours en premier, zero flicker */
 (function () {
   var KEY = "vx_continue_v1";
   var lastFp = "";
-  var booted = false;
 
   function read() {
     try {
@@ -38,31 +37,56 @@
     var st = document.createElement("style");
     st.id = "vx-continue-styles";
     st.textContent =
+      "#row-continue{order:-100!important;display:block!important}" +
       "#row-continue,#row-continue .nf-card,#row-continue .vx-continue-card{" +
-      "animation:none!important;transform:none!important;opacity:1!important;transition:none!important}" +
+      "animation:none!important;transform:none!important;opacity:1!important}" +
       "#row-continue img,#row-continue-cards img{" +
       "opacity:1!important;transition:none!important;animation:none!important;" +
       "transform:none!important;filter:none!important;will-change:auto!important;" +
       "display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;background:#1a1a1a}" +
       ".vx-continue-badge{position:absolute;top:8px;left:8px;z-index:3;background:rgba(0,0,0,.82);" +
       "color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;pointer-events:none}" +
+      ".vx-continue-card{position:relative;flex:0 0 auto;width:110px;cursor:pointer}" +
       ".vx-continue-card .nf-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#e50914;z-index:4}" +
       ".vx-continue-card .nf-card-overlay{opacity:1;background:linear-gradient(transparent,rgba(0,0,0,.85))}" +
-      "#row-history{display:none!important}"; // hide duplicate history row that fights continue
+      "#row-history{display:none!important}" +
+      "#nfRows{display:flex;flex-direction:column}" +
+      /* hide fake En Vedette rows if any script injects one */
+      ".nf-row[data-vedette],#row-vedette{display:none!important}";
     document.head.appendChild(st);
+  }
+
+  function pinFirst() {
+    var rows = document.getElementById("nfRows");
+    var row = document.getElementById("row-continue");
+    if (!rows || !row) return;
+    if (rows.firstElementChild !== row) {
+      rows.insertBefore(row, rows.firstChild);
+    }
+    // kill duplicate history labels that steal the slot
+    rows.querySelectorAll(".nf-row").forEach(function (r) {
+      if (r.id === "row-continue") return;
+      var t = ((r.querySelector(".nf-row-title") || {}).textContent || "").toLowerCase();
+      if (/continuer|reprendre|en vedette/.test(t) && r.id !== "row-continue") {
+        if (/en vedette/.test(t)) r.style.display = "none";
+        if (/continuer|reprendre/.test(t) && r.id === "row-history") r.style.display = "none";
+      }
+    });
   }
 
   function ensureShell() {
     var rows = document.getElementById("nfRows");
     if (!rows) return null;
     var existing = document.getElementById("row-continue");
-    if (existing) return existing;
-    existing = document.createElement("div");
-    existing.className = "nf-row vx-continue-row";
-    existing.id = "row-continue";
-    existing.innerHTML =
-      '<div class="nf-row-title">▶ Continuer à regarder</div><div class="nf-cards" id="row-continue-cards"></div>';
-    rows.insertBefore(existing, rows.firstChild);
+    if (!existing) {
+      existing = document.createElement("div");
+      existing.className = "nf-row vx-continue-row";
+      existing.id = "row-continue";
+      existing.innerHTML =
+        '<div class="nf-row-title">▶ Continuer à regarder</div><div class="nf-cards" id="row-continue-cards"></div>';
+      rows.insertBefore(existing, rows.firstChild);
+    }
+    pinFirst();
     return existing;
   }
 
@@ -96,8 +120,8 @@
         (p.title || "") +
         "</div></div>";
       card.onclick = function () {
-        if (typeof play === "function") {
-          play(
+        if (typeof window.play === "function") {
+          window.play(
             p.id,
             p.title,
             p.type === "tv" || p.type === "serie" ? "tv" : "movie",
@@ -111,110 +135,122 @@
       return card;
     }
 
-    // update in place — never touch img.src if same
     var img = card.querySelector("img");
     if (src && img) {
       if (img.getAttribute("src") !== src) img.setAttribute("src", src);
       img.style.opacity = "1";
-    } else if (src && !img) {
-      var im = document.createElement("img");
-      im.src = src;
-      im.alt = "";
-      im.decoding = "async";
-      im.style.cssText = "opacity:1;transition:none";
-      card.insertBefore(im, card.firstChild);
     }
-    var b = card.querySelector(".vx-continue-badge");
-    if (b) b.textContent = badge;
-    var pr = card.querySelector(".nf-progress");
-    if (pr) pr.style.width = prog + "%";
-    var t = card.querySelector(".nf-card-title");
-    if (t && p.title) t.textContent = p.title;
+    var badgeEl = card.querySelector(".vx-continue-badge");
+    if (badgeEl) badgeEl.textContent = badge;
+    var bar = card.querySelector(".nf-progress");
+    if (bar) bar.style.width = prog + "%";
+    var title = card.querySelector(".nf-card-title");
+    if (title) title.textContent = p.title || "";
     return card;
   }
 
-  function renderContinueRow(force) {
+  function render() {
     injectStyles();
-    var items = read();
-    var fp = fingerprint(items);
-    if (!force && fp === lastFp && document.getElementById("row-continue")) return;
-
-    if (!items.length) {
-      var ex = document.getElementById("row-continue");
-      if (ex) ex.remove();
-      lastFp = "";
-      return;
-    }
-
     var shell = ensureShell();
     if (!shell) return;
+    var list = read();
+    var fp = fingerprint(list);
     var container = document.getElementById("row-continue-cards");
     if (!container) return;
 
-    // remove cards no longer in list
-    var keep = {};
-    items.forEach(function (p) {
-      keep[String(p.id)] = 1;
-    });
-    Array.prototype.slice.call(container.querySelectorAll("[data-cid]")).forEach(function (el) {
-      if (!keep[el.getAttribute("data-cid")]) el.remove();
-    });
+    if (!list.length) {
+      shell.style.display = "none";
+      lastFp = "";
+      return;
+    }
+    shell.style.display = "";
+    pinFirst();
 
-    // upsert in order
-    items.forEach(function (p, i) {
-      var card = upsertCard(container, p);
-      // keep order without full wipe
-      if (container.children[i] !== card) {
-        container.insertBefore(card, container.children[i] || null);
-      }
-    });
-
+    if (fp === lastFp) {
+      // only progress bars
+      list.forEach(function (p) {
+        var card = container.querySelector('[data-cid="' + String(p.id) + '"]');
+        if (!card) return;
+        var bar = card.querySelector(".nf-progress");
+        if (bar) bar.style.width = Math.min(95, Number(p.progress) || 10) + "%";
+      });
+      return;
+    }
     lastFp = fp;
+
+    // rebuild order without wiping images that stay
+    var keep = {};
+    list.forEach(function (p) {
+      keep[String(p.id)] = 1;
+      upsertCard(container, p);
+    });
+    [].slice.call(container.children).forEach(function (c) {
+      var id = c.getAttribute("data-cid");
+      if (!keep[id]) c.remove();
+    });
+    // reorder to match list
+    list.forEach(function (p) {
+      var c = container.querySelector('[data-cid="' + String(p.id) + '"]');
+      if (c) container.appendChild(c);
+    });
+    pinFirst();
   }
 
-  window.vxTrackContinue = function (item) {
-    if (!item || !item.id) return;
-    var list = read().filter(function (x) {
-      return String(x.id) !== String(item.id);
-    });
-    list.unshift({
-      id: item.id,
-      title: item.title || item.name || "Titre",
-      type: item.type || item.media_type || "movie",
-      poster: item.poster || item.poster_path || "",
-      season: Number(item.season) || 1,
-      episode: Number(item.episode) || 1,
-      progress: Number(item.progress) || 8,
-      ts: Date.now(),
-    });
-    write(list);
-    renderContinueRow(true);
-  };
+  function trackFromPlayer() {
+    try {
+      var cp = window.currentPlayer;
+      if (!cp || !cp.id) return;
+      var list = read().filter(function (x) {
+        return String(x.id) !== String(cp.id);
+      });
+      list.unshift({
+        id: cp.id,
+        title: cp.title || "",
+        type: cp.type || "movie",
+        season: cp.season || 1,
+        episode: cp.episode || 1,
+        poster: cp.poster || "",
+        progress: Math.min(90, (Number(cp.progress) || 8) + 4),
+        ts: Date.now()
+      });
+      write(list);
+      lastFp = "";
+      render();
+    } catch (e) {}
+  }
 
-  window.vxRenderContinue = function () {
-    renderContinueRow(true);
-  };
+  // hook play
+  function hookPlay() {
+    if (typeof window.play !== "function" || window.play.__vxContinue) return;
+    var orig = window.play;
+    window.play = function () {
+      var r = orig.apply(this, arguments);
+      setTimeout(trackFromPlayer, 400);
+      return r;
+    };
+    window.play.__vxContinue = true;
+  }
 
   function boot() {
-    if (booted) return;
-    booted = true;
     injectStyles();
-    // single delayed paint after rows exist
-    var n = 0;
-    function tryOnce() {
-      if (document.getElementById("nfRows")) {
-        renderContinueRow(true);
-        return;
-      }
-      if (n++ < 30) setTimeout(tryOnce, 300);
+    render();
+    hookPlay();
+    pinFirst();
+    var rows = document.getElementById("nfRows");
+    if (rows) {
+      new MutationObserver(function () {
+        pinFirst();
+      }).observe(rows, { childList: true });
     }
-    tryOnce();
-    document.addEventListener("vortex:catalog-ready", function () {
-      // only if empty or missing — never force rebuild of stable posters
-      if (!document.getElementById("row-continue") || !lastFp) renderContinueRow(true);
-    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+  setTimeout(boot, 800);
+  setTimeout(function () {
+    hookPlay();
+    render();
+    pinFirst();
+  }, 2500);
+  setInterval(pinFirst, 4000);
 })();
