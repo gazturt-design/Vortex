@@ -1,4 +1,4 @@
-/** Nuclear play — last in chain, always opens working iframe */
+/** Nuclear play — working embeds + soft fade open/close */
 (function () {
   var SOURCES = [
     {
@@ -74,21 +74,29 @@
   ];
 
   var srcIdx = 0;
+  var closing = false;
 
   function css() {
     if (document.getElementById("vxPlayNuclearCss")) return;
     var s = document.createElement("style");
     s.id = "vxPlayNuclearCss";
     s.textContent =
+      "#playerOverlay.player-overlay{" +
+      "display:none;flex-direction:column;position:fixed;inset:0;z-index:99999;" +
+      "background:#000;width:100%;height:100%}" +
       "#playerOverlay.player-overlay.active{" +
-      "display:flex!important;flex-direction:column!important;" +
-      "position:fixed!important;inset:0!important;z-index:99999!important;" +
-      "background:#000!important;opacity:1!important;visibility:visible!important;" +
-      "pointer-events:auto!important;width:100%!important;height:100%!important}" +
+      "display:flex!important;pointer-events:auto!important;visibility:visible!important;" +
+      "animation:vxPlayerIn .38s cubic-bezier(.22,1,.36,1) both}" +
+      "#playerOverlay.player-overlay.vx-out{" +
+      "animation:vxPlayerOut .28s ease both!important}" +
+      "@keyframes vxPlayerIn{from{opacity:0}to{opacity:1}}" +
+      "@keyframes vxPlayerOut{from{opacity:1}to{opacity:0}}" +
       "#playerOverlay #playerFrame{" +
       "flex:1 1 auto!important;width:100%!important;height:100%!important;" +
       "min-height:60vh!important;border:0!important;background:#000!important}" +
-      "#playerOverlay .player-header{position:relative!important;z-index:2!important;flex:0 0 auto!important}";
+      "#playerOverlay .player-header{position:relative;z-index:2;flex:0 0 auto;" +
+      "animation:vxHeaderIn .4s cubic-bezier(.22,1,.36,1) .08s both}" +
+      "@keyframes vxHeaderIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}";
     document.head.appendChild(s);
   }
 
@@ -103,14 +111,13 @@
     type = normType(type);
     season = Math.max(1, parseInt(season, 10) || 1);
     ep = Math.max(1, parseInt(ep, 10) || 1);
-    var src = null;
+    var src = SOURCES[0];
     for (var i = 0; i < SOURCES.length; i++) {
       if (SOURCES[i].key === key) {
         src = SOURCES[i];
         break;
       }
     }
-    if (!src) src = SOURCES[0];
     return type === "tv" ? src.tv(id, season, ep) : src.movie(id);
   }
 
@@ -131,12 +138,15 @@
 
   function openOverlay() {
     css();
+    closing = false;
     var ov = document.getElementById("playerOverlay");
     if (!ov) return null;
+    ov.classList.remove("vx-out");
+    ov.classList.remove("active");
+    // reflow so fade replay
+    void ov.offsetWidth;
     ov.classList.add("active");
-    ov.style.cssText =
-      "display:flex;flex-direction:column;position:fixed;inset:0;z-index:99999;" +
-      "background:#000;opacity:1;visibility:visible;pointer-events:auto;width:100%;height:100%";
+    ov.style.display = "flex";
     return ov;
   }
 
@@ -147,11 +157,10 @@
       "flex:1;width:100%;height:100%;min-height:60vh;border:0;background:#000";
     frame.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
     frame.setAttribute("allowfullscreen", "true");
-    // hard reset then set
     frame.src = "about:blank";
     setTimeout(function () {
       frame.src = url;
-    }, 30);
+    }, 40);
   }
 
   function play(id, title, type, season, episode, poster) {
@@ -203,10 +212,8 @@
     var sel = document.getElementById("playerSource");
     if (sel) sel.value = SOURCES[0].key;
 
-    var url = buildUrl(SOURCES[0].key, id, type, season, episode);
-    setFrame(url);
+    setFrame(buildUrl(SOURCES[0].key, id, type, season, episode));
 
-    // also expose for continue-watching trackers
     try {
       window.dispatchEvent(new CustomEvent("vx:play", { detail: window.currentPlayer }));
     } catch (e2) {}
@@ -230,19 +237,26 @@
   }
 
   function closePlayer() {
+    if (closing) return;
+    closing = true;
     var ov = document.getElementById("playerOverlay");
     if (ov) {
-      ov.classList.remove("active");
-      ov.style.display = "none";
-      ov.style.cssText = "";
+      ov.classList.add("vx-out");
+      setTimeout(function () {
+        ov.classList.remove("active", "vx-out");
+        ov.style.display = "none";
+        var frame = document.getElementById("playerFrame");
+        if (frame) frame.src = "";
+        window.currentPlayer = null;
+        closing = false;
+      }, 280);
+    } else {
+      closing = false;
+      window.currentPlayer = null;
     }
-    var frame = document.getElementById("playerFrame");
-    if (frame) frame.src = "";
-    window.currentPlayer = null;
   }
 
   function getPlayerUrl(source, id, type, season, ep) {
-    // support object form
     if (id && typeof id === "object") {
       var o = id;
       id = o.id;
@@ -263,7 +277,6 @@
     css();
   }
 
-  // install now and keep winning late wrappers
   install();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install);
   setTimeout(install, 0);
