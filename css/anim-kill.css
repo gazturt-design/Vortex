@@ -1,13 +1,6 @@
-/* ANIM-KILL — last stylesheet, overrides everything */
+/* ANIM-KILL — catalog stable, hero crossfade allowed */
 
-*,
-*::before,
-*::after {
-  animation-duration: 0.001ms !important;
-  animation-iteration-count: 1 !important;
-}
-
-/* catalog must never start invisible */
+/* catalog must never start invisible or animate in */
 .nf-app,
 .nf-app.revealed,
 .nf-row,
@@ -39,65 +32,21 @@
   transform: none !important;
 }
 
-.nf-card img,
-.nf-card-wide img,
-.nf-top-img {
+/* hero: only opacity transition, no ken burns / fade-out of content */
+.nf-hero-content,
+.nf-hero-content h1,
+.nf-hero-content p,
+.nf-hero-meta,
+.nf-hero-badge,
+.nf-buttons {
+  animation: none !important;
   transform: none !important;
+  filter: none !important;
   opacity: 1 !important;
 }
 
-/* hero: no ken burns, no text blanking */
-.nf-hero::before {
-  display: none !important;
-  animation: none !important;
-  content: none !important;
-}
 .nf-hero-layer {
   animation: none !important;
   transform: none !important;
-  will-change: opacity !important;
-}
-.nf-hero-layer.active {
-  opacity: 1 !important;
-  transform: none !important;
-  animation: none !important;
-}
-.nf-hero-content,
-.nf-hero-content.nf-fade-text,
-.nf-hero-content.nf-fade-text.is-out,
-.nf-hero-content.is-out {
-  opacity: 1 !important;
-  transform: none !important;
   filter: none !important;
-  transition: none !important;
-}
-
-/* neutralize keyframes if referenced */
-@keyframes vxFadeIn { from { opacity: 1; } to { opacity: 1; } }
-@keyframes vxRowIn { from { opacity: 1; } to { opacity: 1; } }
-@keyframes kenBurns { from { transform: none; } to { transform: none; } }
-@keyframes heroKen { from { transform: none; } to { transform: none; } }
-@keyframes posterIn { from { opacity: 1; transform: none; } to { opacity: 1; transform: none; } }
-@keyframes profIn { from { opacity: 1; } to { opacity: 1; } }
-@keyframes profCardIn { from { opacity: 1; } to { opacity: 1; } }
-
-/* desktop hover only — transform only, never opacity */
-@media (hover: hover) and (min-width: 821px) {
-  .nf-card:hover {
-    transform: scale(1.08) !important;
-    z-index: 15 !important;
-    opacity: 1 !important;
-  }
-  .nf-card-wide:hover {
-    transform: scale(1.05) !important;
-    opacity: 1 !important;
-  }
-}
-
-@media (max-width: 820px) {
-  .nf-card:hover,
-  .nf-card:active,
-  .nf-card-wide:hover {
-    transform: none !important;
-  }
 }
