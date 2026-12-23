@@ -18,6 +18,10 @@
         if (u) return true;
       }
     } catch (e) {}
+    try {
+      if (localStorage.getItem("vx_uid") || localStorage.getItem("vx_username")) return true;
+      if (window.Cookie && Cookie.get && Cookie.get("vx_uid")) return true;
+    } catch (e) {}
     return false;
   }
 
@@ -48,21 +52,25 @@
     return g;
   }
 
-  function getActiveId() {
-    if (window.Store && Store._ready && Store._userId && Store._data) {
-      return Store._data.activeProfile || (getProfiles()[0] && getProfiles()[0].id);
-    }
-    return localStorage.getItem(LS_ACTIVE) || (getProfiles()[0] && getProfiles()[0].id);
-  }
-
   function getActive() {
-    const id = getActiveId();
-    return getProfiles().find((p) => p.id === id) || getProfiles()[0] || null;
+    if (window.Store && Store._ready && Store._userId && Store._data) {
+      try {
+        const id = Store._data.activeProfileId;
+        if (id) return getProfiles().find((p) => p.id === id) || getProfiles()[0];
+      } catch (e) {}
+    }
+    try {
+      const id = localStorage.getItem(LS_ACTIVE);
+      if (id) return getProfiles().find((p) => p.id === id) || getProfiles()[0];
+    } catch (e) {}
+    return getProfiles()[0];
   }
 
   async function setActive(id) {
     if (window.Store && Store._ready && Store._userId && Store.setActiveProfile) {
-      await Store.setActiveProfile(id);
+      try {
+        await Store.setActiveProfile(id);
+      } catch (e) {}
     }
     try {
       localStorage.setItem(LS_ACTIVE, id);
@@ -70,89 +78,47 @@
     applyAvatar();
   }
 
-  async function addProfile(name, color) {
-    name = String(name || "").trim().slice(0, 20);
-    if (!name) return null;
-    const list = getProfiles();
-    if (list.length >= MAX) return null;
-    const profile = {
-      id: uid(),
-      name,
-      avatar: name.charAt(0).toUpperCase(),
-      color: color || COLORS[list.length % COLORS.length],
-    };
+  async function addProfile(name) {
+    const n = (name || "").trim().slice(0, 20) || "Profil";
     if (window.Store && Store._ready && Store._userId) {
-      if (Store._data.profiles.length >= MAX) return null;
-      Store._data.profiles.push(profile);
-      await Store._upsert();
-    } else {
-      list.push(profile);
-      guestSave(list);
+      try {
+        if (Store.addProfile) await Store.addProfile({ name: n, color: COLORS[getProfiles().length % COLORS.length] });
+      } catch (e) {}
+      return;
     }
-    return profile;
+    const list = guestLoad();
+    list.push({ id: uid(), name: n, avatar: n[0].toUpperCase(), color: COLORS[list.length % COLORS.length] });
+    guestSave(list);
   }
 
   async function renameProfile(id, name) {
-    name = String(name || "").trim().slice(0, 20);
-    if (!name) return false;
-    const glist = guestLoad();
-    let g = glist.find((x) => x.id === id);
-    if (!g && glist.length) {
-      g = glist[0];
-      id = g.id;
-    }
-    if (g) {
-      g.name = name;
-      g.avatar = name.charAt(0).toUpperCase();
-      guestSave(glist);
-    } else if (!glist.length) {
-      guestSave([{ id: id || "guest_main", name, avatar: name.charAt(0).toUpperCase(), color: COLORS[0] }]);
-    }
+    const n = (name || "").trim().slice(0, 20);
+    if (!n) return;
     if (window.Store && Store._ready && Store._userId) {
-      const p = Store._data.profiles.find((x) => x.id === id);
-      if (p) {
-        p.name = name;
-        p.avatar = name.charAt(0).toUpperCase();
-        await Store._upsert();
-      }
+      try {
+        if (Store.renameProfile) await Store.renameProfile(id, n);
+      } catch (e) {}
+      return;
     }
-    applyAvatar();
-    return true;
-  }
-
-  async function removeProfile(id) {
-    const list = getProfiles();
-    if (list.length <= 1) return false;
-    if (window.Store && Store._ready && Store._userId) {
-      Store._data.profiles = Store._data.profiles.filter((x) => x.id !== id);
-      if (Store._data.activeProfile === id) {
-        Store._data.activeProfile = Store._data.profiles[0]?.id || null;
-      }
-      await Store._upsert();
-    } else {
-      const next = guestLoad().filter((x) => x.id !== id);
-      guestSave(next);
-      if (localStorage.getItem(LS_ACTIVE) === id) {
-        localStorage.setItem(LS_ACTIVE, next[0]?.id || "");
-      }
-    }
-    return true;
+    const list = guestLoad().map((p) => (p.id === id ? Object.assign({}, p, { name: n, avatar: n[0].toUpperCase() }) : p));
+    guestSave(list);
   }
 
   function applyAvatar() {
     const p = getActive();
-    const el = document.getElementById("nfAvatar");
-    if (!el || !p) return;
-    el.textContent = (p.avatar || p.name || "V").charAt(0).toUpperCase();
-    el.style.background = p.color || COLORS[0];
-    el.title = p.name || "Profil";
+    if (!p) return;
+    const av = document.getElementById("nfAvatar");
+    if (av) {
+      av.textContent = (p.avatar || p.name || "V")[0].toUpperCase();
+      if (p.color) av.style.background = p.color;
+    }
   }
 
   function showNeedAccount() {
-    let t = document.getElementById("profileNeedAccount");
-    if (t) t.remove();
-    t = document.createElement("div");
-    t.id = "profileNeedAccount";
+    // if session exists, never gate
+    if (isLoggedIn()) return;
+    if (document.querySelector(".profile-need-account")) return;
+    const t = document.createElement("div");
     t.className = "profile-need-account";
     t.innerHTML =
       '<div class="profile-need-box">' +
@@ -163,35 +129,26 @@
       '<button type="button" class="profile-need-btn profile-need-main" id="needCreate">Créer un compte</button>' +
       "</div></div>";
     document.body.appendChild(t);
-    requestAnimationFrame(() => t.classList.add("show"));
-    const close = () => {
-      t.classList.remove("show");
-      setTimeout(() => t.remove(), 320);
-    };
+    const close = () => t.remove();
     t.querySelector("#needLater")?.addEventListener("click", close);
-    t.addEventListener("click", (e) => { if (e.target === t) close(); });
     t.querySelector("#needCreate")?.addEventListener("click", () => {
       close();
-      try {
-        if (typeof window.openRegisterFlow === "function") window.openRegisterFlow();
-        else {
-          window.authMode = "register";
-          const ov = document.getElementById("authOverlay");
-          if (ov) { ov.style.display = "flex"; ov.style.zIndex = "9800"; }
-          const name = document.getElementById("authName");
-          if (name) name.style.display = "block";
+      if (typeof window.openRegisterFlow === "function") window.openRegisterFlow();
+      else {
+        const ov = document.getElementById("authOverlay");
+        if (ov) {
+          ov.style.display = "flex";
           const sub = document.getElementById("authSubtitle");
           if (sub) sub.textContent = "Créer un compte";
         }
-      } catch (err) {}
+      }
+    });
+    t.addEventListener("click", (e) => {
+      if (e.target === t) close();
     });
   }
 
   let manageMode = false;
-
-  function escapeHtml(s) {
-    return String(s || "").replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
-  }
 
   function renderPicker() {
     const grid = document.getElementById("profileGrid");
@@ -203,19 +160,17 @@
       card.className = "profile-card";
       card.style.animationDelay = i * 0.06 + "s";
       card.innerHTML =
-        '<div class="profile-avatar" style="background:' + (p.color || COLORS[0]) + '">' +
-        (p.avatar || p.name || "?").charAt(0).toUpperCase() +
-        '</div><div class="profile-name">' + escapeHtml(p.name) + '</div>' +
-        (manageMode ? '<button type="button" class="profile-edit-btn">\u270e</button>' : "");
-      if (!manageMode) {
-        card.onclick = (e) => onProfileClick(e, card, p);
-      } else {
-        card.querySelector(".profile-edit-btn")?.addEventListener("click", (e) => {
-          e.stopPropagation();
-          openEdit(p);
-        });
+        '<div class="profile-avatar" style="background:' +
+        (p.color || COLORS[i % COLORS.length]) +
+        '">' +
+        (p.avatar || p.name || "?")[0].toUpperCase() +
+        '</div><div class="profile-name">' +
+        (p.name || "Profil") +
+        "</div>";
+      card.onclick = (e) => onProfileClick(e, card, p);
+      if (manageMode) {
         card.onclick = (e) => {
-          if (e.target.closest(".profile-edit-btn")) return;
+          e.preventDefault();
           openEdit(p);
         };
       }
@@ -237,17 +192,25 @@
     e.stopPropagation();
     card.classList.add("profile-card-tap");
     setTimeout(() => card.classList.remove("profile-card-tap"), 280);
-    if (!isLoggedIn()) {
-      setTimeout(showNeedAccount, 180);
-      return;
-    }
-    card.classList.add("profile-card-selected");
-    const screen = document.getElementById("profileScreen");
-    screen?.querySelectorAll(".profile-card:not(.profile-card-selected)")?.forEach((c) => c.classList.add("profile-card-fade"));
-    setTimeout(async () => {
-      await setActive(p.id);
-      hidePicker(true);
-    }, 420);
+
+    // wait briefly for Auth.init race
+    const go = async () => {
+      try {
+        if (window.Auth && Auth.init) await Auth.init();
+      } catch (err) {}
+      if (!isLoggedIn()) {
+        setTimeout(showNeedAccount, 180);
+        return;
+      }
+      card.classList.add("profile-card-selected");
+      const screen = document.getElementById("profileScreen");
+      screen?.querySelectorAll(".profile-card:not(.profile-card-selected)")?.forEach((c) => c.classList.add("profile-card-fade"));
+      setTimeout(async () => {
+        await setActive(p.id);
+        hidePicker(true);
+      }, 420);
+    };
+    go();
   }
 
   function showPicker(force) {
@@ -273,7 +236,9 @@
     if (animated) {
       screen.classList.add("hide");
       screen.classList.remove("profile-screen-in");
-      setTimeout(() => { screen.style.display = "none"; }, 450);
+      setTimeout(() => {
+        screen.style.display = "none";
+      }, 450);
     } else screen.style.display = "none";
     try {
       if (isLoggedIn()) sessionStorage.setItem("vx_profile_picked", "1");
@@ -288,75 +253,76 @@
   }
 
   function openEdit(p) {
-    const name = window.prompt("Modifier le prénom / nom du profil", p.name || "");
-    if (name === null) return;
-    const trimmed = name.trim();
-    if (!trimmed) {
-      if (getProfiles().length > 1 && window.confirm("Supprimer le profil « " + p.name + " » ?")) {
-        removeProfile(p.id).then(() => renderPicker());
-      }
-      return;
-    }
-    renameProfile(p.id, trimmed).then(() => {
-      renderPicker();
-      applyAvatar();
-    });
+    const name = window.prompt("Nouveau nom", p.name || "");
+    if (!name || !name.trim()) return;
+    renameProfile(p.id, name.trim()).then(() => renderPicker());
   }
 
-  function wire() {
-    if (!document.getElementById("profileScreen")) {
-      const el = document.createElement("div");
-      el.id = "profileScreen";
-      el.className = "profile-screen";
-      el.innerHTML =
-        '<div class="profile-inner">' +
-        '<div class="profile-logo">VORTEX</div>' +
-        '<h1 class="profile-title">Qui regarde ?</h1>' +
-        '<div class="profile-grid" id="profileGrid"></div>' +
-        '<button type="button" class="profile-manage" id="profileManageBtn">Gérer les profils</button></div>';
-      document.body.appendChild(el);
-    }
-    if (!document.getElementById("profileStyles")) {
-      const st = document.createElement("style");
-      st.id = "profileStyles";
-      st.textContent =
-        ".profile-screen{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:#141414;flex-direction:column;opacity:0;transition:opacity .45s cubic-bezier(.22,1,.36,1)}" +
-        ".profile-screen.profile-screen-in{opacity:1}.profile-screen.hide{opacity:0;pointer-events:none}" +
-        ".profile-inner{text-align:center;padding:24px;max-width:960px;width:100%}" +
-        ".profile-logo{color:#e50914;font-weight:900;font-size:1.6rem;letter-spacing:.08em;margin-bottom:28px}" +
-        ".profile-title{color:#fff;font-size:clamp(1.6rem,4vw,3rem);font-weight:500;margin:0 0 36px}" +
-        ".profile-grid{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}" +
-        ".profile-card{width:120px;cursor:pointer;position:relative}" +
-        ".profile-avatar{width:120px;height:120px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:700;color:#fff;border:3px solid transparent}" +
-        ".profile-avatar-add{background:#141414;border:3px solid #555;color:#888;font-size:3.2rem}" +
-        ".profile-name{margin-top:12px;color:#808080;font-size:.95rem}" +
-        ".profile-manage{margin-top:40px;background:transparent;border:1px solid #555;color:#808080;padding:10px 22px;cursor:pointer}" +
-        ".profile-need-account{position:fixed;inset:0;z-index:9900;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:20px}" +
-        ".profile-need-box{width:min(340px,100%);background:#161616;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:24px;text-align:center}" +
-        ".profile-need-text{color:#eee;margin:0 0 18px}" +
-        ".profile-need-actions{display:flex;gap:10px;justify-content:center}" +
-        ".profile-need-btn{padding:10px 16px;border-radius:999px;cursor:pointer}" +
-        ".profile-need-ghost{background:transparent;border:1px solid #555;color:#ccc}" +
-        ".profile-need-main{background:#e50914;border:none;color:#fff;font-weight:700}";
-      document.head.appendChild(st);
-    }
+  function injectStyles() {
+    if (document.getElementById("vxProfileCss")) return;
+    const s = document.createElement("style");
+    s.id = "vxProfileCss";
+    s.textContent =
+      "#profileScreen{position:fixed;inset:0;z-index:9600;background:#141414;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}" +
+      ".profile-screen-in{animation:vxProfIn .35s ease}" +
+      "@keyframes vxProfIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}" +
+      "#profileScreen.hide{opacity:0;transition:opacity .4s}" +
+      ".profile-grid{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;max-width:900px}" +
+      ".profile-card{width:110px;text-align:center;cursor:pointer;animation:vxCardIn .4s ease both}" +
+      "@keyframes vxCardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}" +
+      ".profile-card-tap{transform:scale(.94)!important;transition:transform .15s}" +
+      ".profile-card-selected{transform:scale(1.08);transition:transform .3s}" +
+      ".profile-card-fade{opacity:.25;transition:opacity .35s}" +
+      ".profile-avatar{width:96px;height:96px;border-radius:8px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:800;color:#fff;border:3px solid transparent}" +
+      ".profile-card:hover .profile-avatar{border-color:#fff}" +
+      ".profile-avatar-add{background:#222;border:2px dashed #555;font-size:2rem;color:#888}" +
+      ".profile-name{color:#ccc;font-size:.9rem}" +
+      ".profile-need-account{position:fixed;inset:0;z-index:9900;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:20px}" +
+      ".profile-need-box{width:min(340px,100%);background:#161616;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:24px;text-align:center}" +
+      ".profile-need-text{color:#eee;margin:0 0 18px}" +
+      ".profile-need-actions{display:flex;gap:10px;justify-content:center}" +
+      ".profile-need-btn{padding:10px 16px;border-radius:999px;cursor:pointer}" +
+      ".profile-need-ghost{background:transparent;border:1px solid #555;color:#ccc}" +
+      ".profile-need-main{background:#e50914;border:none;color:#fff;font-weight:700}";
+    document.head.appendChild(s);
+  }
 
-    document.getElementById("profileManageBtn")?.addEventListener("click", () => {
+  function ensureScreen() {
+    if (document.getElementById("profileScreen")) return;
+    injectStyles();
+    const screen = document.createElement("div");
+    screen.id = "profileScreen";
+    screen.innerHTML =
+      '<div style="text-align:center;margin-bottom:28px"><div style="color:#e50914;font-weight:900;font-size:1.6rem">VORTEX</div>' +
+      '<div style="color:#fff;font-size:1.4rem;margin-top:12px">Qui regarde ?</div></div>' +
+      '<div class="profile-grid" id="profileGrid"></div>' +
+      '<button type="button" id="profileManageBtn" style="margin-top:28px;background:transparent;border:1px solid #555;color:#aaa;padding:10px 18px;border-radius:4px;cursor:pointer">Gérer les profils</button>';
+    document.body.appendChild(screen);
+    document.getElementById("profileManageBtn").onclick = () => {
       manageMode = !manageMode;
-      const btn = document.getElementById("profileManageBtn");
-      if (btn) btn.textContent = manageMode ? "Terminé" : "Gérer les profils";
+      document.getElementById("profileManageBtn").textContent = manageMode ? "Terminé" : "Gérer les profils";
       renderPicker();
-    });
+    };
+  }
 
+  window.Profiles = {
+    show: showPicker,
+    hide: hidePicker,
+    getActive,
+    getProfiles,
+    setActive,
+    applyAvatar,
+    refresh: renderPicker,
+    needAccount: showNeedAccount,
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    ensureScreen();
+    injectStyles();
     applyAvatar();
-  }
-
-  window.Profiles = { show: showPicker, hide: hidePicker, getActive, getProfiles, setActive, applyAvatar, refresh: renderPicker, needAccount: showNeedAccount };
-
-  function afterAppReady() {
-    wire();
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", afterAppReady);
-  else afterAppReady();
+  });
+  setTimeout(() => {
+    ensureScreen();
+    applyAvatar();
+  }, 500);
 })();
