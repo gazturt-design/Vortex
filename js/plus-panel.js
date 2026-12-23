@@ -1,10 +1,21 @@
-/** Plus panel — parametres, profils, compte (style Netflix) */
+/** Plus panel — parametres, profils, compte (Auth coherent) */
 (function () {
-  function getUser() {
+  function currentUser() {
     try {
-      var u = localStorage.getItem("vx_username") || localStorage.getItem("vortex_username");
-      if (u) return u;
-      if (window.vxAuth && window.vxAuth.user) return window.vxAuth.user.username || window.vxAuth.user.email || "Invité";
+      if (window.Auth) {
+        if (Auth._user) return Auth._user;
+        if (typeof Auth.user === "function") return Auth.user();
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function getUserLabel() {
+    var u = currentUser();
+    if (u) return u.username || u.name || u.email || "Compte";
+    try {
+      var ls = localStorage.getItem("vx_username") || localStorage.getItem("vortex_username");
+      if (ls) return ls;
     } catch (e) {}
     return "Invité";
   }
@@ -24,6 +35,17 @@
     } catch (e) {}
   }
 
+  function refreshUserUI() {
+    var label = getUserLabel();
+    var logged = !!currentUser() || label !== "Invité";
+    var name = document.getElementById("vxPlusName");
+    if (name) name.textContent = label;
+    var sub = document.querySelector("#vxPlusUser .pp-sub");
+    if (sub) sub.textContent = logged ? "Connecte · gerer le compte" : "Appuie pour te connecter";
+    var av = document.getElementById("vxPlusAvatar");
+    if (av) av.textContent = (label || "V")[0].toUpperCase();
+  }
+
   function ensure() {
     if (document.getElementById("vxPlusPanel")) return document.getElementById("vxPlusPanel");
     var panel = document.createElement("div");
@@ -32,7 +54,7 @@
       '<div class="pp-head"><h2>Ma Vortex</h2><button type="button" class="pp-close" id="vxPlusClose">✕</button></div>' +
       '<div class="pp-user" id="vxPlusUser">' +
       '<div class="pp-avatar" id="vxPlusAvatar">V</div>' +
-      '<div><div class="pp-name" id="vxPlusName">Invité</div><div class="pp-sub">Appuie pour gerer le compte</div></div>' +
+      '<div><div class="pp-name" id="vxPlusName">Invité</div><div class="pp-sub">Appuie pour te connecter</div></div>' +
       "</div>" +
       '<div class="pp-section">Compte</div>' +
       '<button type="button" class="pp-item" data-act="profiles"><span class="pi">👤</span>Profils<span class="chev">›</span></button>' +
@@ -43,110 +65,98 @@
       '<button type="button" class="pp-item" data-act="autoplay"><span class="pi">▶</span>Lecture auto prochaine ep<span class="pp-switch" id="swAuto"><i></i></span></button>' +
       '<button type="button" class="pp-item" data-act="preview"><span class="pi">◎</span>Apercus en vedette<span class="pp-switch on" id="swPrev"><i></i></span></button>' +
       '<button type="button" class="pp-item" data-act="data"><span class="pi">📶</span>Economiseur de data<span class="pp-switch" id="swData"><i></i></span></button>' +
-      '<button type="button" class="pp-item" data-act="mature"><span class="pi">18</span>Contenu mature (off)<span class="pp-switch" id="swMat"><i></i></span></button>' +
-      '<div class="pp-section">Application</div>' +
-      '<button type="button" class="pp-item" data-act="platform"><span class="pi">📱</span>Changer de plateforme<span class="chev">›</span></button>' +
-      '<button type="button" class="pp-item" data-act="clear"><span class="pi">🗑</span>Vider l\'historique local<span class="chev">›</span></button>' +
-      '<button type="button" class="pp-item" data-act="about"><span class="pi">ℹ</span>A propos de Vortex<span class="chev">›</span></button>';
+      '<button type="button" class="pp-item" data-act="logout" id="vxPlusLogout" style="display:none"><span class="pi">↩</span>Se deconnecter<span class="chev">›</span></button>';
+
+    var style = document.createElement("style");
+    style.id = "vxPlusCss";
+    style.textContent =
+      "#vxPlusPanel{position:fixed;left:0;right:0;bottom:0;top:0;z-index:9100;background:#0b0b0b;padding:16px 16px calc(90px + env(safe-area-inset-bottom));overflow:auto;display:none}" +
+      "#vxPlusPanel.open{display:block}" +
+      ".pp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}" +
+      ".pp-head h2{margin:0;font-size:1.35rem}" +
+      ".pp-close{background:rgba(255,255,255,.1);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:1rem}" +
+      ".pp-user{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:rgba(255,255,255,.06);margin-bottom:16px;cursor:pointer}" +
+      ".pp-avatar{width:48px;height:48px;border-radius:8px;background:#e50914;display:flex;align-items:center;justify-content:center;font-weight:800}" +
+      ".pp-name{font-weight:700}" +
+      ".pp-sub{font-size:.75rem;color:#999}" +
+      ".pp-section{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#888;margin:14px 0 6px}" +
+      ".pp-item{width:100%;display:flex;align-items:center;gap:10px;padding:14px 10px;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.06);color:#fff;font-size:.95rem;text-align:left;cursor:pointer}" +
+      ".pp-item .chev{margin-left:auto;opacity:.4}" +
+      ".pp-switch{margin-left:auto;width:40px;height:22px;border-radius:99px;background:#333;position:relative}" +
+      ".pp-switch i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}" +
+      ".pp-switch.on{background:#e50914}" +
+      ".pp-switch.on i{left:20px}";
+    document.head.appendChild(style);
     document.body.appendChild(panel);
 
-    panel.querySelector("#vxPlusClose").onclick = function () {
+    document.getElementById("vxPlusClose").onclick = function () {
       panel.classList.remove("open");
     };
 
-    panel.addEventListener("click", function (e) {
-      var btn = e.target.closest(".pp-item");
-      if (!btn) return;
-      var act = btn.getAttribute("data-act");
-      if (act === "autoplay") toggleSw("swAuto", "autoplay");
-      if (act === "preview") toggleSw("swPrev", "preview");
-      if (act === "data") toggleSw("swData", "data");
-      if (act === "mature") toggleSw("swMat", "mature");
-      if (act === "profiles") {
-        panel.classList.remove("open");
-        try {
-          if (typeof window.showProfilePicker === "function") window.showProfilePicker();
-          else if (typeof window.vxShowProfiles === "function") window.vxShowProfiles();
-          else alert("Ouvre un compte pour gerer les profils.");
-        } catch (err) {}
-      }
-      if (act === "account") {
-        panel.classList.remove("open");
-        try {
-          if (typeof window.openAuth === "function") window.openAuth();
-          else {
-            var ao = document.getElementById("authOverlay");
-            if (ao) {
-              ao.style.display = "flex";
-              ao.classList.add("active");
-            }
+    document.getElementById("vxPlusUser").onclick = function () {
+      panel.classList.remove("open");
+      if (typeof window.openAccount === "function") window.openAccount();
+      else if (typeof window.openAuth === "function") window.openAuth();
+    };
+
+    panel.querySelectorAll(".pp-item").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var act = btn.getAttribute("data-act");
+        if (act === "profiles") {
+          panel.classList.remove("open");
+          if (typeof Profiles !== "undefined" && Profiles.show) Profiles.show();
+          else if (currentUser() && typeof Profiles !== "undefined") Profiles.show();
+          else if (typeof window.openAccount === "function") window.openAccount();
+        } else if (act === "account") {
+          panel.classList.remove("open");
+          if (typeof window.openAccount === "function") window.openAccount();
+        } else if (act === "logout") {
+          if (currentUser() && Auth.logout) {
+            Auth.logout().then(function () {
+              location.reload();
+            });
           }
-        } catch (err) {}
-      }
-      if (act === "list" || act === "history") {
-        panel.classList.remove("open");
-        document.querySelectorAll(".nf-row").forEach(function (row) {
-          var t = ((row.querySelector(".nf-row-title") || {}).textContent || "").toLowerCase();
-          var show =
-            act === "list"
-              ? /ma liste|favori/.test(t)
-              : /continuer|continue|historique|attente/.test(t);
-          row.style.display = show ? "" : "none";
-        });
-        var hero = document.querySelector(".nf-hero");
-        if (hero) hero.style.display = "none";
-        var app = document.getElementById("nfApp");
-        if (app) app.scrollTo({ top: 0, behavior: "smooth" });
-      }
-      if (act === "platform") {
-        try {
-          localStorage.removeItem("vortex_platform");
-          localStorage.removeItem("vx_platform");
-        } catch (err) {}
-        location.reload();
-      }
-      if (act === "clear") {
-        try {
-          localStorage.removeItem("vx_continue_v1");
-          localStorage.removeItem("vx_history");
-          if (typeof window.vxRenderContinue === "function") window.vxRenderContinue();
-          alert("Historique local vide.");
-        } catch (err) {}
-      }
-      if (act === "about") {
-        alert("Vortex · streaming demo\nInterface inspiree Netflix\nPeachify + lecteurs embeds");
-      }
+        } else if (act === "list" || act === "history") {
+          panel.classList.remove("open");
+          document.querySelectorAll(".nf-row").forEach(function (row) {
+            var t = ((row.querySelector(".nf-row-title") || {}).textContent || "").toLowerCase();
+            var show =
+              act === "list"
+                ? /ma liste|favori/.test(t)
+                : /continuer|continue|historique|attente/.test(t);
+            row.style.display = show ? "" : "none";
+          });
+          var hero = document.querySelector(".nf-hero");
+          if (hero) hero.style.display = "none";
+          var app = document.getElementById("nfApp");
+          if (app) app.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (act === "autoplay") {
+          var on = !getSetting("autoplay", true);
+          setSetting("autoplay", on);
+          document.getElementById("swAuto").classList.toggle("on", on);
+        } else if (act === "preview") {
+          var on2 = !getSetting("preview", true);
+          setSetting("preview", on2);
+          document.getElementById("swPrev").classList.toggle("on", on2);
+        } else if (act === "data") {
+          var on3 = !getSetting("data", false);
+          setSetting("data", on3);
+          document.getElementById("swData").classList.toggle("on", on3);
+        }
+      });
     });
 
     return panel;
   }
 
-  function toggleSw(id, key) {
-    var el = document.getElementById(id);
-    if (!el) return;
-    var on = !el.classList.contains("on");
-    el.classList.toggle("on", on);
-    setSetting(key, on);
-  }
-
-  function refreshUser() {
-    var name = getUser();
-    var n = document.getElementById("vxPlusName");
-    var a = document.getElementById("vxPlusAvatar");
-    if (n) n.textContent = name;
-    if (a) a.textContent = (name || "V").charAt(0).toUpperCase();
-    // switches from storage
-    [["swAuto", "autoplay", false], ["swPrev", "preview", true], ["swData", "data", false], ["swMat", "mature", false]].forEach(function (x) {
-      var el = document.getElementById(x[0]);
-      if (!el) return;
-      var on = getSetting(x[1], x[2]);
-      el.classList.toggle("on", on);
-    });
-  }
-
   window.vxOpenPlus = function () {
     var p = ensure();
-    refreshUser();
+    refreshUserUI();
+    document.getElementById("swAuto").classList.toggle("on", getSetting("autoplay", true));
+    document.getElementById("swPrev").classList.toggle("on", getSetting("preview", true));
+    document.getElementById("swData").classList.toggle("on", getSetting("data", false));
+    var lo = document.getElementById("vxPlusLogout");
+    if (lo) lo.style.display = currentUser() ? "flex" : "none";
     p.classList.add("open");
   };
 
@@ -155,12 +165,11 @@
     if (p) p.classList.remove("open");
   };
 
-  // expose settings for other modules
-  window.vxSettings = {
-    get: getSetting,
-    set: setSetting,
-  };
+  // expose for session sync
+  window.vxRefreshPlusUser = refreshUserUI;
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ensure);
-  else ensure();
+  setTimeout(function () {
+    ensure();
+    refreshUserUI();
+  }, 800);
 })();
