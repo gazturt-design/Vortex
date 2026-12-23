@@ -1,4 +1,4 @@
-/* Premium motion — Netflix-grade, posters stable */
+/* Premium motion — Netflix-grade, posters never opacity-animated */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -14,31 +14,84 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* details modal */
+/* ===== DETAILS MODAL — fondu fluide ===== */
 .details-modal {
-  transition: opacity 0.28s ease !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 7000 !important;
+  background: rgba(0, 0, 0, 0) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+  transition:
+    opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.38s ease,
+    visibility 0.38s !important;
+  display: block !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+.details-modal.active {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+  background: rgba(0, 0, 0, 0.72) !important;
+}
+.details-modal .dm-backdrop {
+  transform: scale(1.06);
+  opacity: 0;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease;
+}
+.details-modal.active .dm-backdrop {
+  transform: scale(1);
+  opacity: 1;
 }
 .details-modal .dm-content {
-  transform: translateY(18px);
+  transform: translateY(28px) scale(0.985);
   opacity: 0;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+  transition:
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s ease 0.05s;
 }
-.details-modal.active .dm-content,
-.details-modal[style*="flex"] .dm-content {
-  transform: translateY(0);
+.details-modal.active .dm-content {
+  transform: translateY(0) scale(1);
   opacity: 1;
 }
-
-/* player rise */
-.player-overlay {
+.details-modal.vx-closing {
+  opacity: 0 !important;
+  background: rgba(0, 0, 0, 0) !important;
+}
+.details-modal.vx-closing .dm-content {
+  transform: translateY(16px);
   opacity: 0;
-  transition: opacity 0.25s ease;
+}
+.details-modal.vx-closing .dm-backdrop {
+  transform: scale(1.03);
+  opacity: 0;
+}
+
+/* ===== PLAYER — rise + fade ===== */
+.player-overlay {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.32s ease, visibility 0.32s !important;
+  display: flex !important;
 }
 .player-overlay.active {
-  opacity: 1;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 
-/* tabs */
+/* ===== SEARCH ===== */
+.search-overlay {
+  transition: opacity 0.28s ease, visibility 0.28s !important;
+}
+
+/* ===== TABS ===== */
 .nf-tab {
   transition: color 0.2s ease, transform 0.15s ease;
 }
@@ -52,10 +105,12 @@
   transform: translateY(-1px) scale(1.08);
 }
 
-/* desktop cards */
+/* ===== DESKTOP CARDS ===== */
 @media (hover: hover) and (min-width: 821px) {
   .nf-card {
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease !important;
+    transition:
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.32s ease !important;
     transform-origin: center center;
   }
   .nf-card:hover {
@@ -70,7 +125,7 @@
   }
 }
 
-/* mobile press */
+/* ===== MOBILE PRESS ===== */
 @media (hover: none) {
   .nf-card:active {
     transform: scale(0.97);
@@ -78,12 +133,30 @@
   }
 }
 
-/* exclusive sheet */
+/* ===== EXCLUSIVE SHEET ===== */
 .vx-prov-sheet .vx-prov-panel {
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease !important;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease !important;
 }
 
-/* row titles soft */
-.nf-row-title {
-  letter-spacing: 0.02em;
+/* ===== ROW REVEAL (container only, not images) ===== */
+.nf-row.vx-row-in {
+  animation: vxRowIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes vxRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* click ripple shell on cards — no img touch */
+.nf-card.vx-press {
+  transform: scale(0.96) !important;
+  transition: transform 0.14s ease !important;
 }
