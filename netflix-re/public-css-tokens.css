@@ -1,0 +1,33 @@
+/* Extracted public design tokens for Netflix landing / marketing pages */
+:root {
+  --nf-black: #000000;
+  --nf-red: #e50914;
+  --nf-red-hover: #f6121d;
+  --nf-white: #ffffff;
+  --nf-surface: #141414;
+  --nf-charcoal: #232323;
+  --nf-grey: #808080;
+  --nf-border: #414141;
+  --radius-button: 4px;
+  --radius-card: 8px;
+  --spacing-unit: 4px;
+}
+
+/* Primary CTA pattern */
+.nf-primary-btn {
+  background: var(--nf-red);
+  color: var(--nf-white);
+  border-radius: var(--radius-button);
+  padding: 8px 16px;
+  font-weight: 500;
+  border: none;
+}
+.nf-primary-btn:hover {
+  background: var(--nf-red-hover);
+}
+
+/* Hero gradient pattern */
+.nf-hero-gradient {
+  background: linear-gradient(to right, rgba(0,0,0,0.9), transparent 60%),
+              linear-gradient(to top, #000 5%, transparent 45%);
+}

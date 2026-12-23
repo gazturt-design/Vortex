@@ -1,0 +1,48 @@
+{
+  "source": "measured from public netflix.com pages and design system analyses (May 2026)",
+  "colors": {
+    "black": "#000000",
+    "surface": "#141414",
+    "surface-raised": "#1a1a1a",
+    "charcoal": "#232323",
+    "medium-dark": "#2d2d2d",
+    "grey": "#383838",
+    "border": "#414141",
+    "secondary-text": "#808080",
+    "red": "#e50914",
+    "red-hover": "#f6121d",
+    "white": "#ffffff"
+  },
+  "typography": {
+    "display": {
+      "family": "Times New Roman, Times, serif",
+      "size": "56px",
+      "weight": 700,
+      "lineHeight": 1.2
+    },
+    "ui": {
+      "family": "Arial, Helvetica, sans-serif",
+      "bodySize": "16px",
+      "weight": 400
+    },
+    "fallbackNote": "Netflix Sans is proprietary; public pages use Times for hero, Arial for UI"
+  },
+  "spacing": {
+    "base": 4,
+    "scale": [4, 8, 16, 24, 32, 96, 128]
+  },
+  "radius": {
+    "button": 4,
+    "card": 8,
+    "large": 16
+  },
+  "buttons": {
+    "primary": {
+      "bg": "#e50914",
+      "text": "#ffffff",
+      "hover": "#f6121d",
+      "radius": 4,
+      "padding": "8px 16px"
+    }
+  }
+}
