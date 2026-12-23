@@ -1,4 +1,4 @@
-/* Premium motion — SAFE: never break player display */
+/* Safe motion — no player display overrides */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -6,124 +6,22 @@
   }
 }
 
-.nf-cards,
-.nf-mobile-pills,
-.dm-seasons,
-.search-results-grid,
-.vx-prov-grid {
+.nf-cards, .nf-mobile-pills, .dm-seasons, .search-results-grid, .vx-prov-grid {
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
 }
 
-/* header glass on scroll */
-.nf-header {
-  transition: background 0.35s ease, backdrop-filter 0.35s ease, box-shadow 0.35s ease !important;
-}
-.nf-header.vx-scrolled {
-  background: rgba(0, 0, 0, 0.72) !important;
-  backdrop-filter: blur(16px) saturate(1.2) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(1.2) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
-
-/* buttons */
-.nf-btn,
-.dm-btn-play,
-.dm-btn-fav,
-.player-btn,
-.vx-prov-btn {
-  transition: transform 0.18s ease, filter 0.2s ease, background 0.2s ease !important;
-}
-.nf-btn:active,
-.dm-btn-play:active,
-.player-btn:active {
-  transform: scale(0.96) !important;
-}
-
-/* DETAILS — opacity only, keep layout from nf.css */
-.details-modal {
-  transition: opacity 0.35s ease !important;
-}
-.details-modal.active {
-  opacity: 1 !important;
-}
-.details-modal .dm-content {
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
-}
-.details-modal.active .dm-content {
-  transform: translateY(0);
-  opacity: 1;
-}
-
-/* PLAYER — DO NOT override display. Fade via animation when .active */
-.player-overlay.active {
-  animation: vxPlayerIn 0.28s ease both;
-}
-@keyframes vxPlayerIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-/* SEARCH */
-.search-overlay {
-  transition: opacity 0.28s ease !important;
-}
-
-/* TABS */
-.nf-tab {
-  transition: color 0.2s ease, transform 0.15s ease;
-}
-.nf-tab:active {
-  transform: scale(0.94);
-}
-.nf-tab.active .ico {
-  transform: translateY(-1px) scale(1.08);
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* DESKTOP CARDS — transform only, never img opacity */
 @media (hover: hover) and (min-width: 821px) {
   .nf-card {
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease !important;
   }
   .nf-card:hover {
     transform: scale(1.07) !important;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 12px 28px rgba(0,0,0,.5);
     z-index: 3;
   }
-  .nf-card img,
-  .nf-top-img {
+  .nf-card img, .nf-top-img {
     opacity: 1 !important;
     transition: none !important;
   }
-}
-
-@media (hover: none) {
-  .nf-card:active {
-    transform: scale(0.97);
-    transition: transform 0.12s ease;
-  }
-}
-
-/* exclusive cards */
-.vx-prov-grid .vx-ex-card {
-  animation: vxCardPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes vxCardPop {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* row reveal — only on .vx-row-in, not global catalog */
-.nf-row.vx-row-in {
-  animation: vxRowIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes vxRowIn {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-
-.nf-card.vx-press {
-  transform: scale(0.96) !important;
-  transition: transform 0.12s ease !important;
 }
