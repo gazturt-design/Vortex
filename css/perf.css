@@ -1,7 +1,8 @@
-/* Performance — fluid scroll & less paint */
+/* Performance — fluid iOS scroll & zero flicker */
 
 html {
-  scroll-behavior: auto; /* JS controls smooth where needed */
+  scroll-behavior: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .nf-app {
@@ -10,7 +11,8 @@ html {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   scroll-behavior: auto;
-  transform: translateZ(0);
+  transform: translate3d(0,0,0);
+  will-change: scroll-position;
 }
 
 .nf-rows {
@@ -44,24 +46,29 @@ html {
 .nf-top-img {
   content-visibility: auto;
   decode: async;
+  opacity: 1 !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+#row-continue img {
+  opacity: 1 !important;
+  transition: none !important;
+  animation: none !important;
+  transform: none !important;
+  will-change: auto !important;
 }
 
 .nf-hero {
   contain: layout paint;
-  transform: translateZ(0);
-}
-
-.nf-hero-layer {
-  will-change: opacity;
-  transform: translateZ(0);
+  transform: translate3d(0,0,0);
 }
 
 .nf-header {
-  transform: translateZ(0);
+  transform: translate3d(0,0,0);
   backface-visibility: hidden;
 }
 
-/* kill expensive filters on scroll containers */
 .nf-rows,
 .nf-cards,
 .nf-row {
@@ -69,10 +76,9 @@ html {
   filter: none !important;
 }
 
-/* smoother card hover only when idle-capable */
 @media (hover: hover) and (min-width: 821px) and (prefers-reduced-motion: no-preference) {
   .nf-card {
-    transition: transform 0.2s cubic-bezier(0.33, 0, 0, 1) !important;
+    transition: transform 0.18s cubic-bezier(0.33, 0, 0, 1) !important;
   }
 }
 
@@ -82,4 +88,10 @@ html {
     transition: none !important;
     animation: none !important;
   }
+}
+
+.vx-ios .nf-app,
+.vx-ios .nf-cards {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
