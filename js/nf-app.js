@@ -293,6 +293,14 @@ async function openDetails(id, type) {
     if (seasons[0]) loadSeason(id, seasons[0].season_number, title, data.poster_path || '');
   }
 }
+function cleanEpisodeTitle(ep) {
+  var name = (ep.name || '').trim();
+  var num = ep.episode_number || '';
+  if (!name || /^episode\s*\d+$/i.test(name) || /^\u00e9pisode\s*\d+$/i.test(name) || name.toLowerCase() === 'episode') {
+    return 'Épisode ' + num;
+  }
+  return name;
+}
 async function loadSeason(id, season, title, poster) {
   document.querySelectorAll('.dm-season-btn').forEach(b => b.classList.toggle('active', b.textContent === 'S' + season));
   const box = document.getElementById('dmEpisodes');
@@ -302,7 +310,8 @@ async function loadSeason(id, season, title, poster) {
   (data?.episodes || []).forEach(ep => {
     const d = document.createElement('div');
     d.className = 'dm-ep';
-    d.innerHTML = `<div class="dm-ep-num">${ep.episode_number}</div><div class="dm-ep-info"><div class="dm-ep-title">${ep.name || ('Episode ' + ep.episode_number)}</div></div>`;
+    var epTitle = cleanEpisodeTitle(ep);
+    d.innerHTML = `<div class="dm-ep-num">${ep.episode_number}</div><div class="dm-ep-info"><div class="dm-ep-title">${epTitle}</div></div>`;
     d.onclick = () => play(id, title, 'tv', season, ep.episode_number, poster);
     box.appendChild(d);
   });
