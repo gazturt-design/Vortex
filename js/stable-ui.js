@@ -1,4 +1,4 @@
-/** Stable UI — stop poster flicker + hide loading + dedupe rows */
+/** Stable UI — aggressive loading hide + dedupe + flicker lock */
 (function () {
   var lockedSrc = new WeakMap();
 
@@ -7,6 +7,7 @@
     var s = document.createElement("style");
     s.id = "vxStableUiCss";
     s.textContent =
+      "#loadingContainer{display:none!important;visibility:hidden!important;opacity:0!important;height:0!important;overflow:hidden!important}" +
       ".nf-card img,.nf-top-img,.nf-cards img{" +
       "opacity:1!important;transition:none!important;animation:none!important;" +
       "transform:none!important;filter:none!important;will-change:auto!important}" +
@@ -23,6 +24,8 @@
       box.style.display = "none";
       box.style.visibility = "hidden";
       box.style.opacity = "0";
+      box.style.height = "0";
+      box.style.overflow = "hidden";
     }
   }
 
@@ -31,13 +34,18 @@
     if (!rows) return;
     var seen = {};
     [].slice.call(rows.children).forEach(function (row) {
-      var title = (row.querySelector(".nf-row-title") || {}).textContent || "";
-      title = title.trim().toLowerCase();
+      var titleEl = row.querySelector(".nf-row-title");
+      var title = (titleEl ? titleEl.textContent : "").trim().toLowerCase();
       if (!title) return;
       if (seen[title]) {
         row.style.display = "none";
+        row.setAttribute("data-deduped", "1");
       } else {
         seen[title] = true;
+        if (row.getAttribute("data-deduped")) {
+          row.style.display = "";
+          row.removeAttribute("data-deduped");
+        }
       }
     });
   }
@@ -74,7 +82,7 @@
       calls++;
       if (calls > 1) return;
       var r = orig.apply(this, arguments);
-      setTimeout(scan, 50);
+      setTimeout(function () { scan(); dedupeRows(); }, 80);
       return r;
     };
     window.renderAllRows.__stable = true;
@@ -100,22 +108,13 @@
     if (obs) return;
     var root = document.getElementById("nfRows") || document.body;
     if (!root) return;
-    obs = new MutationObserver(function (muts) {
-      var need = false;
-      for (var i = 0; i < muts.length; i++) {
-        if (muts[i].addedNodes && muts[i].addedNodes.length) {
-          need = true;
-          break;
-        }
-      }
-      if (need) {
-        if (watch._raf) return;
-        watch._raf = requestAnimationFrame(function () {
-          watch._raf = 0;
-          scan();
-          dedupeRows();
-        });
-      }
+    obs = new MutationObserver(function () {
+      if (watch._raf) return;
+      watch._raf = requestAnimationFrame(function () {
+        watch._raf = 0;
+        scan();
+        dedupeRows();
+      });
     });
     obs.observe(root, { childList: true, subtree: true });
   }
@@ -132,13 +131,16 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
-  setTimeout(boot, 400);
+  setTimeout(boot, 200);
+  setTimeout(boot, 800);
   setTimeout(function () {
     hideLoading();
     dedupeRows();
-    guardRender();
-    guardContinue();
     scan();
-  }, 2000);
-  setTimeout(hideLoading, 3500);
+  }, 1800);
+  setTimeout(hideLoading, 3000);
+  setInterval(function () {
+    hideLoading();
+    dedupeRows();
+  }, 5000);
 })();
