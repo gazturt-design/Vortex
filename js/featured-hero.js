@@ -1,4 +1,4 @@
-/** Intelligent hero: swipe, adaptive text, richer indicators, comfort-first */
+/** Intelligent hero: swipe, adaptive text, richer indicators, mobile-tight */
 (function () {
   var KEY = "1f54bd990f1cdfb230adb312546d765d";
   var IMG = "https://image.tmdb.org/t/p/w1280";
@@ -32,7 +32,7 @@
     return {
       id: m.id,
       title: m.title || m.name || "",
-      overview: (m.overview || "").slice(0, isTouch() ? 100 : 140),
+      overview: (m.overview || "").slice(0, isTouch() ? 90 : 140),
       backdrop: IMG + m.backdrop_path,
       poster: m.poster_path || "",
       type: forceType || m.media_type || (m.first_air_date ? "tv" : "movie"),
@@ -46,44 +46,47 @@
     var s = document.createElement("style");
     s.id = "vxHeroCss";
     s.textContent = `
-      .nf-hero{position:relative;overflow:hidden;isolation:isolate;min-height:68vh;max-height:90vh;touch-action:pan-y}
-      .nf-hero-layer{position:absolute;inset:0;background-size:cover;background-position:center 20%;
-        opacity:0;transform:scale(1.05);transition:opacity 1.05s cubic-bezier(.4,0,.2,1),transform 10s linear;
+      .nf-hero{position:relative;overflow:hidden;isolation:isolate;min-height:64vh;max-height:86vh;touch-action:pan-y}
+      .nf-hero-layer{position:absolute;inset:0;background-size:cover;background-position:center 22%;
+        opacity:0;transform:scale(1.04);transition:opacity 1s cubic-bezier(.4,0,.2,1),transform 10s linear;
         will-change:opacity,transform;z-index:0;pointer-events:none}
       .nf-hero-layer.active{opacity:1!important;transform:scale(1);z-index:1}
-      .nf-hero-layer.ken{transform:scale(1.08)}
+      .nf-hero-layer.ken{transform:scale(1.07)}
       .nf-hero-preview{position:absolute;inset:0;z-index:1;opacity:0;pointer-events:none;
-        transition:opacity .8s ease;overflow:hidden;background:#000}
-      .nf-hero-preview.show{opacity:.88}
-      .nf-hero-preview iframe{position:absolute;inset:-5% -5%;width:110%;height:110%;border:0;
-        pointer-events:none;filter:brightness(.68) contrast(1.03)}
+        transition:opacity .75s ease;overflow:hidden;background:#000}
+      .nf-hero-preview.show{opacity:.85}
+      .nf-hero-preview iframe{position:absolute;inset:-4% -4%;width:108%;height:108%;border:0;
+        pointer-events:none;filter:brightness(.66) contrast(1.02)}
       .nf-hero-veil{position:absolute;inset:0;z-index:2;pointer-events:none;
-        background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.48) 36%,rgba(0,0,0,.16) 66%,transparent 100%),
-        linear-gradient(0deg,#141414 0%,transparent 30%,transparent 60%,rgba(0,0,0,.42) 100%)}
-      .nf-hero-content{position:relative;z-index:4;padding:0 5% 14%}
-      .nf-hero-content h1{font-size:clamp(1.7rem,4.2vw,3rem);line-height:1.04;margin:0 0 .45rem;max-width:68%}
-      .nf-hero-content p{font-size:clamp(.82rem,1.5vw,1rem);line-height:1.38;max-width:50%;margin:.35rem 0 .9rem;color:#ddd}
-      .nf-hero-meta{opacity:.88;font-size:.82rem;margin:.25rem 0 .7rem;color:#ccc;font-weight:600;letter-spacing:.02em}
-      .nf-hero-progress{position:absolute;left:18px;right:18px;bottom:14px;height:3px;
-        background:rgba(255,255,255,.16);border-radius:2px;z-index:5;overflow:hidden}
+        background:linear-gradient(90deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.46) 34%,rgba(0,0,0,.14) 64%,transparent 100%),
+        linear-gradient(0deg,#141414 0%,transparent 28%,transparent 58%,rgba(0,0,0,.4) 100%)}
+      .nf-hero-content{position:relative;z-index:4;padding:0 5% 12%}
+      .nf-hero-content h1{font-size:clamp(1.6rem,4vw,2.8rem);line-height:1.03;margin:0 0 .4rem;max-width:66%}
+      .nf-hero-content p{font-size:clamp(.8rem,1.4vw,.98rem);line-height:1.36;max-width:48%;margin:.3rem 0 .8rem;color:#ddd}
+      .nf-hero-meta{opacity:.86;font-size:.8rem;margin:.2rem 0 .6rem;color:#ccc;font-weight:600}
+      .nf-hero-progress{position:absolute;left:16px;right:16px;bottom:12px;height:3px;
+        background:rgba(255,255,255,.15);border-radius:2px;z-index:5;overflow:hidden}
       .nf-hero-progress > i{display:block;height:100%;width:0;background:#e50914;border-radius:2px}
-      .nf-hero-dots{position:absolute;right:20px;bottom:24px;z-index:5;display:flex;gap:6px;align-items:center}
-      .nf-hero-dots b{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.38);display:block;transition:all .22s}
-      .nf-hero-dots b.on{background:#e50914;transform:scale(1.4)}
+      .nf-hero-dots{position:absolute;right:16px;bottom:20px;z-index:5;display:flex;gap:5px}
+      .nf-hero-dots b{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.35);display:block;transition:all .2s}
+      .nf-hero-dots b.on{background:#e50914;transform:scale(1.3)}
       @media (max-width:820px){
-        .nf-hero{min-height:60vh;max-height:76vh}
-        .nf-hero-layer{background-position:center 16%}
-        .nf-hero-veil{background:linear-gradient(0deg,#141414 0%,transparent 24%,transparent 50%,rgba(0,0,0,.48) 100%),
-          linear-gradient(90deg,rgba(0,0,0,.78) 0%,transparent 70%)}
-        .nf-hero-content{padding:0 16px 20%}
-        .nf-hero-content h1{font-size:1.55rem;max-width:94%}
-        .nf-hero-content p{font-size:.78rem;max-width:90%;line-height:1.32}
-        .nf-hero-dots{bottom:14px;right:10px}
+        .nf-hero{min-height:52vh;max-height:68vh}
+        .nf-hero-layer{background-position:center 14%}
+        .nf-hero-veil{background:linear-gradient(0deg,#141414 0%,transparent 22%,transparent 48%,rgba(0,0,0,.5) 100%),
+          linear-gradient(90deg,rgba(0,0,0,.8) 0%,transparent 68%)}
+        .nf-hero-content{padding:0 14px 16%}
+        .nf-hero-content h1{font-size:1.4rem;max-width:96%;line-height:1.05}
+        .nf-hero-content p{font-size:.72rem;max-width:92%;line-height:1.3;margin:.25rem 0 .6rem}
+        .nf-hero-meta{font-size:.72rem}
+        .nf-hero-dots{bottom:10px;right:8px}
+        .nf-buttons{gap:8px}
+        .nf-btn{padding:8px 14px;font-size:.85rem}
       }
       @media (max-width:480px){
-        .nf-hero{min-height:56vh}
-        .nf-hero-content h1{font-size:1.35rem}
-        .nf-hero-content p{font-size:.74rem}
+        .nf-hero{min-height:48vh;max-height:62vh}
+        .nf-hero-content h1{font-size:1.25rem}
+        .nf-hero-content p{font-size:.68rem}
       }
     `;
     document.head.appendChild(s);
