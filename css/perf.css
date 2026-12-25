@@ -13,6 +13,7 @@ html {
   scroll-behavior: auto;
   transform: translate3d(0,0,0);
   will-change: scroll-position;
+  -webkit-transform: translate3d(0,0,0);
 }
 
 .nf-rows {
@@ -49,6 +50,7 @@ html {
   opacity: 1 !important;
   transition: none !important;
   animation: none !important;
+  transform: none !important;
 }
 
 #row-continue img {
@@ -90,8 +92,33 @@ html {
   }
 }
 
+/* iOS-specific hard optimizations */
 .vx-ios .nf-app,
-.vx-ios .nf-cards {
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
+.vx-ios .nf-cards,
+html.vx-ios .nf-app {
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain !important;
+  transform: translate3d(0,0,0) !important;
+}
+
+.vx-ios .nf-card,
+.vx-ios .nf-row,
+.vx-ios .nf-hero-layer {
+  will-change: auto !important;
+  transform: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.vx-ios * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 820px) {
+  .nf-app {
+    -webkit-overflow-scrolling: touch !important;
+  }
+  .nf-cards {
+    -webkit-overflow-scrolling: touch !important;
+  }
 }
