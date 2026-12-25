@@ -1,35 +1,36 @@
-/** Lecteurs - hosts verifies HTTP 200 (scan Dec 2026) */
+/** Lecteurs - hosts verifies HTTP 200 (scan Dec 2026) + Vidrift */
 (function () {
   var ORDER = [
-    'peachify','bingeapi','embedwave','vidlink','vidfast','vidcore',
+    'vidrift','peachify','bingeapi','embedwave','vidlink','vidfast','vidcore',
     'vidsrc_to','vidsrc_me','vidsrc_pk','vid_src_top','vidsrc_link','vidsrc_buzz',
     '2embed','embedsu','111movies','autoembed_me','autoembed_co','videm',
     'vidsrc_pm','vidsrc_net','vidsrc_rip','nontongo','primewire'
   ];
   var LABELS = {
-    peachify: 'Peachify \u2605\u2605\u2605',
-    bingeapi: 'BingeAPI \u2605\u2605\u2605',
-    embedwave: 'EmbedWave \u2605\u2605\u2605',
-    vidlink: 'VidLink \u2605\u2605\u2605',
-    vidfast: 'VidFast \u2605\u2605\u2605',
-    vidcore: 'VidCore \u2605\u2605',
-    vidsrc_to: 'VidSrc.to \u2605\u2605\u2605',
-    vidsrc_me: 'VidSrc.me \u2605\u2605',
-    vidsrc_pk: 'VidSrc.pk \u2605\u2605',
-    vid_src_top: 'Vid-Src.top \u2605\u2605',
-    vidsrc_link: 'VidSrc.link \u2605\u2605',
-    vidsrc_buzz: 'VidSrc.buzz \u2605\u2605',
-    '2embed': '2Embed \u2605\u2605',
-    embedsu: 'Embed.su \u2605\u2605',
-    '111movies': '111Movies \u2605\u2605',
-    autoembed_me: 'AutoEmbed.me \u2605\u2605',
-    autoembed_co: 'AutoEmbed.co \u2605\u2605',
-    videm: 'Videm \u2605\u2605',
-    vidsrc_pm: 'VidSrc.pm \u2605',
-    vidsrc_net: 'VidSrc.net \u2605',
-    vidsrc_rip: 'VidSrc.rip \u2605',
-    nontongo: 'Nontongo \u2605',
-    primewire: 'PrimeWire \u2605'
+    vidrift: 'Vidrift ★★★',
+    peachify: 'Peachify ★★★',
+    bingeapi: 'BingeAPI ★★★',
+    embedwave: 'EmbedWave ★★★',
+    vidlink: 'VidLink ★★★',
+    vidfast: 'VidFast ★★★',
+    vidcore: 'VidCore ★★',
+    vidsrc_to: 'VidSrc.to ★★★',
+    vidsrc_me: 'VidSrc.me ★★',
+    vidsrc_pk: 'VidSrc.pk ★★',
+    vid_src_top: 'Vid-Src.top ★★',
+    vidsrc_link: 'VidSrc.link ★★',
+    vidsrc_buzz: 'VidSrc.buzz ★★',
+    '2embed': '2Embed ★★',
+    embedsu: 'Embed.su ★★',
+    '111movies': '111Movies ★★',
+    autoembed_me: 'AutoEmbed.me ★★',
+    autoembed_co: 'AutoEmbed.co ★★',
+    videm: 'Videm ★★',
+    vidsrc_pm: 'VidSrc.pm ★',
+    vidsrc_net: 'VidSrc.net ★',
+    vidsrc_rip: 'VidSrc.rip ★',
+    nontongo: 'Nontongo ★',
+    primewire: 'PrimeWire ★'
   };
 
   function num(v, fb) {
@@ -51,7 +52,13 @@
       }
     } catch (e) {}
 
+    var title = '';
+    try {
+      if (window.currentPlayer && window.currentPlayer.title) title = encodeURIComponent(window.currentPlayer.title);
+    } catch (e) {}
+
     var map = {
+      vidrift: { movie: 'https://embed.vidrift.net/embed/movie/' + id + (title ? '?title=' + title : ''), tv: 'https://embed.vidrift.net/embed/tv/' + id + '/' + season + '/' + ep + (title ? '?title=' + title : '') },
       peachify: { movie: 'https://peachify.net/movie/' + id, tv: 'https://peachify.net/tv/' + id + '/' + season + '/' + ep },
       bingeapi: { movie: 'https://bingeapi.st/embed/movie/' + id, tv: 'https://bingeapi.st/embed/tv/' + id + '/' + season + '/' + ep },
       embedwave: { movie: 'https://embedwave.cc/embed/movie/' + id, tv: 'https://embedwave.cc/embed/tv/' + id + '/' + season + '/' + ep },
@@ -83,7 +90,7 @@
   function rebuildSelect() {
     var sel = document.getElementById('playerSource');
     if (!sel) return;
-    var cur = ORDER.indexOf(sel.value) >= 0 ? sel.value : 'peachify';
+    var cur = ORDER.indexOf(sel.value) >= 0 ? sel.value : 'vidrift';
     sel.innerHTML = ORDER.map(function (k) {
       return '<option value="' + k + '">' + (LABELS[k] || k) + '</option>';
     }).join('');
@@ -118,7 +125,7 @@
       try {
         rebuildSelect();
         var sel = document.getElementById('playerSource');
-        if (sel) sel.value = 'peachify';
+        if (sel) sel.value = 'vidrift';
         window._sourceIdx = 0;
       } catch (err) {}
       return prev.call(this, id, title, t, s, e, poster);
