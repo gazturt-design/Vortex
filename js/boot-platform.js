@@ -14,11 +14,16 @@
   function hideChooser() {
     var screen = document.getElementById("platformScreen");
     if (screen) {
-      screen.style.display = "none";
-      screen.style.visibility = "hidden";
-      screen.style.opacity = "0";
-      screen.style.pointerEvents = "none";
-      screen.classList.add("hide");
+      screen.remove();
+    }
+    document.querySelectorAll(".platform-screen").forEach(function (el) {
+      el.remove();
+    });
+    var app = document.getElementById("nfApp");
+    if (app) {
+      app.style.display = "block";
+      app.style.visibility = "visible";
+      app.style.opacity = "1";
     }
   }
 
@@ -40,6 +45,8 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
-  setTimeout(hideChooser, 50);
-  setTimeout(hideChooser, 300);
+  setTimeout(hideChooser, 0);
+  setTimeout(hideChooser, 100);
+  setTimeout(hideChooser, 500);
+  setInterval(hideChooser, 2000);
 })();
