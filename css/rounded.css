@@ -1,0 +1,53 @@
+/* Soft rounded edges everywhere */
+
+.nf-card,
+.nf-card-top,
+.vx-continue-card {
+  border-radius: 8px !important;
+  overflow: hidden !important;
+}
+
+.nf-card img,
+.nf-top-img {
+  border-radius: 8px !important;
+}
+
+.nf-btn,
+.dm-btn-play,
+.dm-btn-fav,
+.player-btn {
+  border-radius: 6px !important;
+}
+
+.details-modal,
+.search-overlay,
+.auth-overlay > div,
+.player-overlay {
+  border-radius: 12px !important;
+}
+
+.dm-season-btn,
+.dm-ep {
+  border-radius: 6px !important;
+}
+
+.nf-hero {
+  border-radius: 0 0 20px 20px !important;
+}
+
+.nf-hero-layer {
+  border-radius: 0 0 20px 20px !important;
+}
+
+@media (max-width: 820px) {
+  .nf-card,
+  .nf-card img {
+    border-radius: 6px !important;
+  }
+  .nf-hero {
+    border-radius: 0 0 14px 14px !important;
+  }
+  .nf-hero-layer {
+    border-radius: 0 0 14px 14px !important;
+  }
+}
