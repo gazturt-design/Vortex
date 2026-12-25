@@ -1,4 +1,4 @@
-/** Stable UI — stop poster flicker + lock images after first paint */
+/** Stable UI — stop poster flicker + hide loading + dedupe rows */
 (function () {
   var lockedSrc = new WeakMap();
 
@@ -12,10 +12,34 @@
       "transform:none!important;filter:none!important;will-change:auto!important}" +
       ".nf-card,.nf-row,.vx-continue-row,.vx-continue-card{" +
       "animation:none!important;opacity:1!important}" +
-      /* do not force opacity on inactive hero layers */
       ".nf-hero-content,.nf-hero-content *{animation:none!important}" +
       ".nf-hero-content{opacity:1!important;transform:none!important}";
     document.head.appendChild(s);
+  }
+
+  function hideLoading() {
+    var box = document.getElementById("loadingContainer");
+    if (box) {
+      box.style.display = "none";
+      box.style.visibility = "hidden";
+      box.style.opacity = "0";
+    }
+  }
+
+  function dedupeRows() {
+    var rows = document.getElementById("nfRows");
+    if (!rows) return;
+    var seen = {};
+    [].slice.call(rows.children).forEach(function (row) {
+      var title = (row.querySelector(".nf-row-title") || {}).textContent || "";
+      title = title.trim().toLowerCase();
+      if (!title) return;
+      if (seen[title]) {
+        row.style.display = "none";
+      } else {
+        seen[title] = true;
+      }
+    });
   }
 
   function stabilizeImg(img) {
@@ -25,17 +49,11 @@
     img.style.animation = "none";
     if (!img.dataset.vxStable) {
       img.dataset.vxStable = "1";
-      img.addEventListener(
-        "error",
-        function () {
-          this.style.opacity = "1";
-          this.style.background = "#222";
-          // keep broken image box, don't retry loop
-        },
-        { once: true }
-      );
+      img.addEventListener("error", function () {
+        this.style.opacity = "1";
+        this.style.background = "#222";
+      }, { once: true });
     }
-    // prevent src thrashing
     try {
       var prev = lockedSrc.get(img);
       if (prev && img.src && prev === img.src) return;
@@ -47,7 +65,6 @@
     document.querySelectorAll(".nf-card img, .nf-top-img, .nf-cards img").forEach(stabilizeImg);
   }
 
-  // block secondary full catalog wipes
   function guardRender() {
     if (typeof window.renderAllRows !== "function") return false;
     if (window.renderAllRows.__stable) return true;
@@ -55,10 +72,7 @@
     var calls = 0;
     window.renderAllRows = function () {
       calls++;
-      if (calls > 1) {
-        // allow soft updates without wiping if catalog appends
-        return;
-      }
+      if (calls > 1) return;
       var r = orig.apply(this, arguments);
       setTimeout(scan, 50);
       return r;
@@ -67,7 +81,6 @@
     return true;
   }
 
-  // stop continue-watching double wipe flash
   function guardContinue() {
     if (typeof window.vxRenderContinue !== "function") return;
     if (window.vxRenderContinue.__stable) return;
@@ -96,11 +109,11 @@
         }
       }
       if (need) {
-        // rAF batch
         if (watch._raf) return;
         watch._raf = requestAnimationFrame(function () {
           watch._raf = 0;
           scan();
+          dedupeRows();
         });
       }
     });
@@ -109,6 +122,8 @@
 
   function boot() {
     css();
+    hideLoading();
+    dedupeRows();
     scan();
     guardRender();
     guardContinue();
@@ -119,8 +134,11 @@
   else boot();
   setTimeout(boot, 400);
   setTimeout(function () {
+    hideLoading();
+    dedupeRows();
     guardRender();
     guardContinue();
     scan();
   }, 2000);
+  setTimeout(hideLoading, 3500);
 })();
