@@ -1,4 +1,4 @@
-/** Auto-pick platform on phone — skip wall */
+/** Silent device detect — never show platform screen */
 (function () {
   function detect() {
     var w = window.innerWidth || 0;
@@ -11,49 +11,35 @@
     return "desktop";
   }
 
-  function tryBoot(p) {
-    if (typeof window.selectPlatform === "function") {
-      try {
-        window.selectPlatform(p);
-        return true;
-      } catch (e) {}
+  function hideChooser() {
+    var screen = document.getElementById("platformScreen");
+    if (screen) {
+      screen.style.display = "none";
+      screen.style.visibility = "hidden";
+      screen.style.opacity = "0";
+      screen.style.pointerEvents = "none";
+      screen.classList.add("hide");
     }
+  }
+
+  function boot() {
+    hideChooser();
+    var p = detect();
+    try { localStorage.setItem("vortex_platform", p); } catch (e) {}
+
+    document.documentElement.classList.add("vx-" + p);
+    if (p === "ios" || p === "android") document.documentElement.classList.add("vx-phone");
+
     if (typeof window.bootApp === "function") {
-      try {
-        var screen = document.getElementById("platformScreen");
-        if (screen) {
-          screen.style.display = "none";
-          screen.classList.add("hide");
-        }
-        window.bootApp();
-        return true;
-      } catch (e) {}
+      try { window.bootApp(); } catch (e) {}
     }
-    return false;
-  }
-
-  function apply() {
-    var existing = null;
-    try {
-      existing = localStorage.getItem("vortex_platform");
-    } catch (e) {}
-    var p = existing || detect();
-    try {
-      localStorage.setItem("vortex_platform", p);
-    } catch (e) {}
-
-    var phone = p === "ios" || p === "android" || (!existing && (window.innerWidth || 0) <= 820);
-    if (!phone) return;
-
-    if (!tryBoot(p)) {
-      var n = 0;
-      var id = setInterval(function () {
-        n++;
-        if (tryBoot(p) || n > 25) clearInterval(id);
-      }, 120);
+    if (typeof window.selectPlatform === "function") {
+      try { window.selectPlatform(p); } catch (e) {}
     }
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
-  else apply();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+  setTimeout(hideChooser, 50);
+  setTimeout(hideChooser, 300);
 })();
