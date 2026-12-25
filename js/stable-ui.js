@@ -1,4 +1,4 @@
-/** Stable UI — aggressive loading hide + dedupe + flicker lock */
+/** Stable UI — aggressive loading hide + stronger dedupe + flicker lock */
 (function () {
   var lockedSrc = new WeakMap();
 
@@ -14,7 +14,8 @@
       ".nf-card,.nf-row,.vx-continue-row,.vx-continue-card{" +
       "animation:none!important;opacity:1!important}" +
       ".nf-hero-content,.nf-hero-content *{animation:none!important}" +
-      ".nf-hero-content{opacity:1!important;transform:none!important}";
+      ".nf-hero-content{opacity:1!important;transform:none!important}" +
+      ".nf-row[data-deduped]{display:none!important}";
     document.head.appendChild(s);
   }
 
@@ -34,9 +35,9 @@
     if (!rows) return;
     var seen = {};
     [].slice.call(rows.children).forEach(function (row) {
-      var titleEl = row.querySelector(".nf-row-title");
-      var title = (titleEl ? titleEl.textContent : "").trim().toLowerCase();
-      if (!title) return;
+      var titleEl = row.querySelector(".nf-row-title, h2, .row-title");
+      var title = (titleEl ? titleEl.textContent : "").trim().toLowerCase().replace(/\s+/g, " ");
+      if (!title || title.length < 3) return;
       if (seen[title]) {
         row.style.display = "none";
         row.setAttribute("data-deduped", "1");
@@ -142,5 +143,5 @@
   setInterval(function () {
     hideLoading();
     dedupeRows();
-  }, 5000);
+  }, 4000);
 })();
